@@ -269,7 +269,7 @@ if(t.dataset.i&&S.cur){const x=S.cur.exs[+t.dataset.e];if(t.dataset.i==='note')x
 document.addEventListener('change',e=>{if(e.target.id==='selx'){V.sel=e.target.value;render()}if(e.target.id==='bm'){V.bm=e.target.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='ex'){const f=e.target,n=f.n.value.trim();if(n.length<2){toast('Donne un nom à l’exercice');return}const cur=V.form.i>=0?S.custom[V.form.i].n:null;if(ALL().some(x=>x[0].toLowerCase()===n.toLowerCase()&&x[0]!==cur)){toast('Un exercice porte déjà ce nom');return}const o={n,m:f.m.value,e:f.e.value,l:f.l.value,d:f.d.value.trim()};S.custom=S.custom||[];if(cur!==null){S.custom[V.form.i]=o;if(cur!==n){S.progs.forEach(p=>p.days.forEach(d=>d.ex.forEach(x=>{if(x.n===cur)x.n=n})));S.w.forEach(w=>w.exs.forEach(x=>{if(x.n===cur)x.n=n}));if(S.cur)S.cur.exs.forEach(x=>{if(x.n===cur)x.n=n})}toast('Exercice modifié')}else{S.custom.push(o);toast('Exercice créé')}V.form=null;save();render();return}
 if(e.target.dataset.f==='body'){const fm=e.target,o={d:new Date().toISOString()};let any=0;BF.forEach(([k])=>{const v=parseFloat(fm[k].value);if(v>0){o[k]=v;any=1}});if(!any){toast('Remplis au moins une mesure');return}S.body.push(o);save();toast('Mesure enregistrée');render();return}
-if(e.target.dataset.f==='signup'){const n=e.target.n.value.trim();if(n.length<3){toast('Choisis un nom d’au moins 3 caractères');return}S.user=n;save();toast('Bienvenue, '+n);render()}});
+if(e.target.dataset.f==='signup'){const n=e.target.n.value.trim();if(n.length<3){toast('Choisis un nom d’au moins 3 caractères');return}S.user=n;save();toast('Bienvenue, '+n);render();setTimeout(()=>dbSync(true))}});
 let U=[];
 ['dex','dset','mv','aset','addfrom','apply'].forEach(k=>{const f=A[k];A[k]=(d,q)=>{U.push(JSON.stringify(S.cur));U=U.slice(-20);f(d,q)}});
 A.undo=()=>{const o=JSON.parse(U.pop()||'null');if(!o||!S.cur||o.start!==S.cur.start)return toast('Rien à annuler');S.cur=o;save();render()};
@@ -429,21 +429,20 @@ if(e.key==='Escape'){const o=document.querySelector('.ov');if(o)o.remove();else 
 const q=on&&{' ':'.fdone',ArrowUp:'[data-k="kg"][data-v="2.5"]',ArrowDown:'[data-k="kg"][data-v="-2.5"]',ArrowRight:'[data-k="reps"][data-v="1"]',ArrowLeft:'[data-k="reps"][data-v="-1"]'}[e.key];if(q){e.preventDefault();document.activeElement?.blur();$(q)?.click()}});
 IC.cal='<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>';IC.tool='<path d="M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6"/>';
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const DB={url:'https://dnanqsrmohwvggklvaak.supabase.co',key:'sb_publishable_lhNMPhiDn7fRWprjHpspOg_Tp6WHPaO',grp:'forge-9d3a7c51e2b8'};
 const dbOk=c=>!!c&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)&&/^sb_publishable_[\w-]+$/.test(c.key)&&/^[\w-]{8,40}$/.test(c.grp);
 const rpc=async(c,fn,body)=>{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
-async function dbSync(quiet){const c=S.db;if(!dbOk(c))return;try{const me=myStats();if(!S.dbSecret){S.dbSecret=hex(16);save()}
+async function dbSync(quiet){const c=DB;if(!S.user)return;try{const me=myStats();if(!S.dbSecret){S.dbSecret=hex(16);save()}
 await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
 (await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i).forEach(f=>{const L=friends().filter(x=>x.i!==f.i&&(x.i||x.u!==f.u));if(f.u===me.u||L.some(x=>x.u===f.u))f.u+=' '+f.i.slice(0,3);S.friends=L.concat(f)});
 S.dbAt=Date.now();save();if(V.view==='potes')render();if(!quiet)toast('Classement synchronisé')}catch(e){if(!quiet)toast('Connexion impossible ('+e.message+')')}}
-A.dbon=()=>{let c;const inv=$('#dbi').value.match(/FORGEDB:([A-Za-z0-9+\/=]+)/);try{c=inv?JSON.parse(atob(inv[1])):{url:$('#dbu').value.trim().replace(/\/+$/,''),key:$('#dbk').value.trim(),grp:hex(8)}}catch(e){return toast('Invitation invalide')}
-if(String(c.key).startsWith('sb_secret_'))return toast('STOP : clé secrète. Utilise la clé publishable.');
-if(!dbOk(c))return toast('Vérifie l’adresse et la clé publishable');S.db={url:c.url,key:c.key,grp:c.grp};save();render();dbSync()};
-A.dbsync=()=>dbSync();A.dboff=()=>{delete S.db;save();render()};
-A.dbinv=()=>{const t=$('#inv');t.select();navigator.clipboard?.writeText(t.value).catch(()=>{});document.execCommand?.('copy');toast('Invitation copiée')};
-const dbCard=()=>{const on=dbOk(S.db);return `<div class="card" style="margin-bottom:12px"><h3>${on?'🟢':'⚪'} Classement en ligne</h3>${on?`<p class="mut">${S.dbAt?'Synchronisé à '+new Date(S.dbAt).toLocaleTimeString('fr-FR'):'Pas encore synchronisé'}</p><textarea readonly id="inv" rows="2">FORGEDB:${btoa(JSON.stringify(S.db))}</textarea><div class="chips"><button class="btn sm" data-a="dbsync">Synchroniser</button><button class="btn ghost sm" data-a="dbinv">Copier l’invitation</button><button class="chip" data-a="dboff">Déconnecter</button></div>`:`<p class="mut">Colle une invitation reçue, ou remplis les 2 champs de ton projet Supabase.</p><textarea id="dbi" rows="2" placeholder="FORGEDB:…"></textarea><input id="dbu" placeholder="https://xxxx.supabase.co" autocapitalize="off"><input id="dbk" placeholder="sb_publishable_…" autocapitalize="off"><button class="btn" data-a="dbon">Connecter</button>`}</div>`};
+A.dbsync=()=>dbSync();
+const dbCard=()=>`<div class="card" style="margin-bottom:12px"><h3>${S.dbAt?'🟢':'⚪'} Classement en ligne</h3><p class="mut">${S.dbAt?'Synchronisé à '+new Date(S.dbAt).toLocaleTimeString('fr-FR'):'Pas encore synchronisé'}</p><button class="btn sm" data-a="dbsync">Synchroniser</button></div>`;
+const autoSync=()=>{if(!document.hidden&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))dbSync(true)};
+setInterval(autoSync,60000);addEventListener('online',autoSync);document.addEventListener('visibilitychange',autoSync);
 const p0=potesv;potesv=()=>p0().replace('</h2>','</h2>'+dbCard());
 const f1=A.finish;A.finish=()=>{f1();if(!S.cur)dbSync(true)};
-render();
+render();autoSync();
 dbSync(true);
 </script>
 </body>
