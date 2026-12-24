@@ -454,20 +454,23 @@ const row=async()=>(await api('/rest/v1/forge_data?select=data,maj',{},await tok
 const push=async()=>{const t=pay(),r=await api('/rest/v1/forge_data?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({uid:AU.id,data:JSON.parse(t),maj:new Date().toISOString()})},await token());LS.setItem('forge_maj',r[0].maj);LS.setItem('forge_synced',sum(t))};
 const adopt=r=>{const o=load(JSON.stringify(r.data));S=Object.assign(blank(),o,{uid:AU.id});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',sum(pay()));render()};
 async function cloud(pull){if(!AU||busy)return;busy=true;try{if(!S.user){S.user=AU.name;S.uid=AU.id;save()}
-if(sum(pay())!==LS.getItem('forge_synced'))await push();
+if(!LS.getItem('forge_synced')){const r=await row();if(r){backup();adopt(r)}else await push()}
+else if(sum(pay())!==LS.getItem('forge_synced'))await push();
 else if(pull){const r=await row();if(r&&r.maj!==LS.getItem('forge_maj')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))adopt(r)}}catch(e){console.warn('Synchro',e)}finally{busy=false}}
+const why=m=>/not confirmed/i.test(m)?'E-mail non confirmé : désactive « Confirm email » dans Supabase et supprime ce compte.':/invalid login/i.test(m)?'E-mail ou mot de passe incorrect (ou compte pas encore créé).':/already registered/i.test(m)?'Ce compte existe déjà : clique sur « Se connecter ».':/forge_data|schema cache|permission denied/i.test(m)?'Base pas prête : lance forge_comptes.sql dans Supabase.':/rate limit/i.test(m)?'Trop d’essais ou d’e-mails : réessaie plus tard.':/fetch/i.test(m)?'Impossible de joindre Supabase (réseau, ou projet en pause).':'Erreur : '+m;
+const fail=(f,m)=>{let p=document.getElementById('err');if(!p){p=document.createElement('p');p.id='err';p.style.cssText='color:#ff8a80;width:100%';f.append(p)}p.textContent=m};
 async function auth(f,mode){const email=f.m.value.trim(),password=f.p.value,name=f.n.value.trim();
 if(mode==='forgot'){if(!/^\S+@\S+\.\S+$/.test(email))return toast('Écris d’abord ton adresse e-mail');try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email})});toast('Si ce compte existe, un e-mail vient de partir')}catch(e){toast('Erreur : '+e.message)}return}
 if(mode==='up'&&name.length<3&&!S.user)return toast('Choisis un nom d’au moins 3 caractères');
-try{const j=await api(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(mode==='up'?{email,password,data:{name:name||S.user}}:{email,password})});
-if(!j.access_token)return toast('Confirme ton e-mail puis connecte-toi');
+busy=true;try{const j=await api(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(mode==='up'?{email,password,data:{name:name||S.user}}:{email,password})});
+if(!j.access_token)return fail(f,why('email not confirmed'));
 keep(j,name||S.user||email.split('@')[0].slice(0,24));const r=await row();
 const mine=S.uid===AU.id;
 if(r&&mine&&sum(pay())!==LS.getItem('forge_synced')){S.user=S.user||AU.name;save();await push()}
 else if(r){if(mine||!S.uid)backup();else LS.removeItem('forge_backup');adopt(r)}else{if(S.uid&&S.uid!==AU.id)S=blank();S.user=AU.name;S.uid=AU.id;save();await push()}
-V.view='dash';render();toast('Bienvenue, '+S.user);dbSync(true)}catch(e){toast('Erreur : '+e.message)}}
+V.view='dash';render();toast('Bienvenue, '+S.user);dbSync(true)}catch(e){console.warn(e);fail(f,why(String(e.message)))}finally{busy=false}}
 document.addEventListener('submit',e=>{if(e.target.dataset.f==='auth'){e.preventDefault();auth(e.target,e.submitter?.value||'in')}});
-A.out=async()=>{let sent=false;if(AU){try{await Promise.race([push(),new Promise((_,no)=>setTimeout(()=>no(new Error('délai')),4000))]);sent=true}catch(e){console.warn('Synchro',e)}}
+A.out=async()=>{let sent=false;if(AU&&LS.getItem('forge_synced')){try{await Promise.race([push(),new Promise((_,no)=>setTimeout(()=>no(new Error('délai')),4000))]);sent=true}catch(e){console.warn('Synchro',e)}}
 LS.removeItem('forge_auth');AU=null;
 if(sent){['forge_synced','forge_maj','forge_backup','forge_avant_v2'].forEach(k=>LS.removeItem(k));S=blank();save()}
 V.view='dash';render();toast(sent?'Déconnecté':'Déconnecté. Envoi impossible : données gardées sur cet appareil')};
