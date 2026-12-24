@@ -462,11 +462,15 @@ if(mode==='up'&&name.length<3&&!S.user)return toast('Choisis un nom d’au moins
 try{const j=await api(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(mode==='up'?{email,password,data:{name:name||S.user}}:{email,password})});
 if(!j.access_token)return toast('Confirme ton e-mail puis connecte-toi');
 keep(j,name||S.user||email.split('@')[0].slice(0,24));const r=await row();
-if(r){backup();adopt(r)}else{if(S.uid&&S.uid!==AU.id)S=blank();S.user=AU.name;S.uid=AU.id;save();await push()}
+const mine=S.uid===AU.id;
+if(r&&mine&&sum(pay())!==LS.getItem('forge_synced')){S.user=S.user||AU.name;save();await push()}
+else if(r){if(mine||!S.uid)backup();else LS.removeItem('forge_backup');adopt(r)}else{if(S.uid&&S.uid!==AU.id)S=blank();S.user=AU.name;S.uid=AU.id;save();await push()}
 V.view='dash';render();toast('Bienvenue, '+S.user);dbSync(true)}catch(e){toast('Erreur : '+e.message)}}
 document.addEventListener('submit',e=>{if(e.target.dataset.f==='auth'){e.preventDefault();auth(e.target,e.submitter?.value||'in')}});
-A.out=async()=>{if(AU){try{await push()}catch(e){return toast('Pas de connexion : déconnexion annulée pour ne rien perdre')}}
-['forge_auth','forge_synced','forge_maj','forge_backup','forge_avant_v2'].forEach(k=>LS.removeItem(k));AU=null;S=blank();save();V.view='dash';render()};
+A.out=async()=>{let sent=false;if(AU){try{await Promise.race([push(),new Promise((_,no)=>setTimeout(()=>no(new Error('délai')),4000))]);sent=true}catch(e){console.warn('Synchro',e)}}
+LS.removeItem('forge_auth');AU=null;
+if(sent){['forge_synced','forge_maj','forge_backup','forge_avant_v2'].forEach(k=>LS.removeItem(k));S=blank();save()}
+V.view='dash';render();toast(sent?'Déconnecté':'Déconnecté. Envoi impossible : données gardées sur cet appareil')};
 setInterval(()=>cloud(false),5000);addEventListener('online',()=>cloud(true));document.addEventListener('visibilitychange',()=>cloud(!document.hidden));
 render();autoSync();cloud(true);
 const H=new URLSearchParams(location.hash.slice(1));
