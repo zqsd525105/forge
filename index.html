@@ -143,7 +143,7 @@ function line(v,u='kg'){if(v.length<2)return '<p class="mut">Il faut au moins 2 
 function ring(p,t){return `<div class="ring"><svg width="84" height="84"><circle cx="42" cy="42" r="36" fill="none" stroke="#2b2e35" stroke-width="6"/><circle id="rc" cx="42" cy="42" r="36" fill="none" stroke="#A3E635" stroke-width="6" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="${226*(1-p)}"/></svg><b id="rt">${t}</b></div>`}
 
 function landing(){return `<div class="wrap"><nav class="top"><div class="logo"><i></i>FORGE</div><div><button class="btn ghost sm" data-a="join">Connexion</button> <button class="btn sm" data-a="join">Inscription</button></div></nav>
-<div class="hero"><div><h1>Construis ta force. Mesure tes progrès. Dépasse tes limites.</h1><p>Programmes, séances, records et mensurations au même endroit. Tu notes une série, le chrono de repos démarre, et ta progression se dessine toute seule.</p><form class="su" data-f="signup"><input name="n" placeholder="Ton nom d’utilisateur" required minlength="3" maxlength="24" aria-label="Nom d’utilisateur"><button class="btn">Commencer gratuitement</button></form><p class="mut" style="font-size:13px;margin-top:10px">Aucun mot de passe dans cette version : tes données restent dans ton navigateur.</p></div>
+<div class="hero"><div><h1>Construis ta force. Mesure tes progrès. Dépasse tes limites.</h1><p>Programmes, séances, records et mensurations au même endroit. Tu notes une série, le chrono de repos démarre, et ta progression se dessine toute seule.</p><form class="su" data-f="auth" style="flex-wrap:wrap"><input name="n" placeholder="Nom (pour s’inscrire)" maxlength="24" aria-label="Nom"><input name="m" type="email" placeholder="Adresse e-mail" required autocomplete="email" aria-label="E-mail"><input name="p" type="password" placeholder="Mot de passe (8 min.)" required minlength="8" aria-label="Mot de passe"><button class="btn" value="up">Créer mon compte</button><button class="btn ghost" value="in">Se connecter</button><button class="chip" value="forgot" formnovalidate>Mot de passe oublié ?</button></form><p class="mut" style="font-size:13px;margin-top:10px">Tes données sont sauvegardées automatiquement sur ton compte.</p></div>
 <div class="card demo"><div style="display:flex;justify-content:space-between;align-items:center"><div><h3 style="font-size:26px">Développé couché</h3><span class="mut">Dernière fois : 80 kg × 8</span></div>${V.demo?ring(.6,'54'):ring(0,'90')}</div>
 <div class="row mut"><span>#</span><span>kg</span><span>reps</span><span></span></div>
 <div class="set done" style="grid-template-columns:28px 1fr 1fr 40px"><span>1</span><input value="80" readonly aria-label="kg"><input value="8" readonly aria-label="reps"><span class="ck">✓</span></div>
@@ -210,7 +210,7 @@ return `<h2>Statistiques</h2>${rm()}${!S.w.length?'<div class="card"><p class="m
 <div class="card" style="margin-top:12px"><h3>Volume par séance</h3>${bars(S.w.slice(-14).map(vol),['plus ancienne','dernière'])}</div>
 <div class="card" style="margin-top:12px"><h3 style="margin-bottom:10px">Répartition des groupes musculaires</h3>${Object.entries(grp).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${k}</span><span class="mut">${v} séries</span></div><div style="height:8px;background:#14161a;border-radius:9px"><div style="height:8px;width:${v/tot*100}%;background:var(--acc);border-radius:9px"></div></div></div>`).join('')}</div>`}`}
 
-function render(){const r=$('#root');if(!S.user){r.innerHTML=landing();return}const v={dash,train,prog,ex:exlib,stats,body,me,gen:genv,rank:rankv,recup:recupv,defi:defiv,potes:potesv,space:spacev,cal:calv,tool:toolv}[V.view];r.innerHTML=shell(v());tick()}
+function render(){const r=$('#root');if(!S.user||!localStorage.getItem('forge_auth')){r.innerHTML=landing();return}const v={dash,train,prog,ex:exlib,stats,body,me,gen:genv,rank:rankv,recup:recupv,defi:defiv,potes:potesv,space:spacev,cal:calv,tool:toolv}[V.view];r.innerHTML=shell(v());tick()}
 function tick(){const c=S.cur,el=$('#el');if(c&&el){const s=Math.floor((Date.now()-c.start)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 const rs=$('#rs');if(rs){const l=Math.ceil((V.rest-Date.now())/1000),rb=$('#rb');if(l>0){rs.textContent='Repos '+l+' s';if(rb)rb.style.display=''}else{if(V.rest){V.rest=0;toast('Repos terminé : à toi de jouer')}rs.textContent='';if(rb)rb.style.display='none'}}
 if(V.demo&&!S.user){const rt=$('#rt');if(rt){const l=Math.max(0,Math.ceil((V.demoEnd-Date.now())/1000));rt.textContent=l;const rc=$('#rc');if(rc)rc.style.strokeDashoffset=226*(1-l/90)}}}
@@ -269,7 +269,7 @@ if(t.dataset.i&&S.cur){const x=S.cur.exs[+t.dataset.e];if(t.dataset.i==='note')x
 document.addEventListener('change',e=>{if(e.target.id==='selx'){V.sel=e.target.value;render()}if(e.target.id==='bm'){V.bm=e.target.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='ex'){const f=e.target,n=f.n.value.trim();if(n.length<2){toast('Donne un nom à l’exercice');return}const cur=V.form.i>=0?S.custom[V.form.i].n:null;if(ALL().some(x=>x[0].toLowerCase()===n.toLowerCase()&&x[0]!==cur)){toast('Un exercice porte déjà ce nom');return}const o={n,m:f.m.value,e:f.e.value,l:f.l.value,d:f.d.value.trim()};S.custom=S.custom||[];if(cur!==null){S.custom[V.form.i]=o;if(cur!==n){S.progs.forEach(p=>p.days.forEach(d=>d.ex.forEach(x=>{if(x.n===cur)x.n=n})));S.w.forEach(w=>w.exs.forEach(x=>{if(x.n===cur)x.n=n}));if(S.cur)S.cur.exs.forEach(x=>{if(x.n===cur)x.n=n})}toast('Exercice modifié')}else{S.custom.push(o);toast('Exercice créé')}V.form=null;save();render();return}
 if(e.target.dataset.f==='body'){const fm=e.target,o={d:new Date().toISOString()};let any=0;BF.forEach(([k])=>{const v=parseFloat(fm[k].value);if(v>0){o[k]=v;any=1}});if(!any){toast('Remplis au moins une mesure');return}S.body.push(o);save();toast('Mesure enregistrée');render();return}
-if(e.target.dataset.f==='signup'){const n=e.target.n.value.trim();if(n.length<3){toast('Choisis un nom d’au moins 3 caractères');return}S.user=n;save();toast('Bienvenue, '+n);render();setTimeout(()=>dbSync(true))}});
+});
 let U=[];
 ['dex','dset','mv','aset','addfrom','apply'].forEach(k=>{const f=A[k];A[k]=(d,q)=>{U.push(JSON.stringify(S.cur));U=U.slice(-20);f(d,q)}});
 A.undo=()=>{const o=JSON.parse(U.pop()||'null');if(!o||!S.cur||o.start!==S.cur.start)return toast('Rien à annuler');S.cur=o;save();render()};
@@ -442,7 +442,39 @@ const autoSync=()=>{if(!document.hidden&&!/INPUT|TEXTAREA|SELECT/.test(document.
 setInterval(autoSync,60000);addEventListener('online',autoSync);document.addEventListener('visibilitychange',autoSync);
 const p0=potesv;potesv=()=>p0().replace('</h2>','</h2>'+dbCard());
 const f1=A.finish;A.finish=()=>{f1();if(!S.cur)dbSync(true)};
-render();autoSync();
+
+let AU=null,busy=false;try{AU=JSON.parse(localStorage.getItem('forge_auth'))}catch(e){}
+const LS=localStorage,blank=()=>({user:null,w:[],cur:null,custom:[],progs:[],body:[],goal:3,prof:{}});
+const pay=()=>JSON.stringify({...S,dbAt:undefined,friends:undefined});
+const sum=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+':'+t.length};
+const api=async(path,opt={},tok)=>{const r=await fetch(DB.url+path,{...opt,headers:{apikey:DB.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...opt.headers}});const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok){const e=new Error(j?.msg||j?.error_description||j?.message||r.status);e.status=r.status;throw e}return j};
+const keep=(j,name)=>{AU={id:j.user.id,tok:j.access_token,ref:j.refresh_token,exp:Date.now()+j.expires_in*1000,name:j.user.user_metadata?.name||name};LS.setItem('forge_auth',JSON.stringify(AU))};
+const token=async()=>{if(Date.now()>AU.exp-60000){try{keep(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:AU.ref})}),AU.name)}catch(e){if(e.status===400||e.status===401){AU=null;LS.removeItem('forge_auth');render();toast('Session expirée : reconnecte-toi')}throw e}}return AU.tok};
+const row=async()=>(await api('/rest/v1/forge_data?select=data,maj',{},await token()))[0];
+const push=async()=>{const t=pay(),r=await api('/rest/v1/forge_data?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({uid:AU.id,data:JSON.parse(t),maj:new Date().toISOString()})},await token());LS.setItem('forge_maj',r[0].maj);LS.setItem('forge_synced',sum(t))};
+const adopt=r=>{const o=load(JSON.stringify(r.data));S=Object.assign(blank(),o,{uid:AU.id});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',sum(pay()));render()};
+async function cloud(pull){if(!AU||busy)return;busy=true;try{if(!S.user){S.user=AU.name;S.uid=AU.id;save()}
+if(sum(pay())!==LS.getItem('forge_synced'))await push();
+else if(pull){const r=await row();if(r&&r.maj!==LS.getItem('forge_maj')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))adopt(r)}}catch(e){console.warn('Synchro',e)}finally{busy=false}}
+async function auth(f,mode){const email=f.m.value.trim(),password=f.p.value,name=f.n.value.trim();
+if(mode==='forgot'){if(!/^\S+@\S+\.\S+$/.test(email))return toast('Écris d’abord ton adresse e-mail');try{await api('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email})});toast('Si ce compte existe, un e-mail vient de partir')}catch(e){toast('Erreur : '+e.message)}return}
+if(mode==='up'&&name.length<3&&!S.user)return toast('Choisis un nom d’au moins 3 caractères');
+try{const j=await api(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(mode==='up'?{email,password,data:{name:name||S.user}}:{email,password})});
+if(!j.access_token)return toast('Confirme ton e-mail puis connecte-toi');
+keep(j,name||S.user||email.split('@')[0].slice(0,24));const r=await row();
+if(r){backup();adopt(r)}else{if(S.uid&&S.uid!==AU.id)S=blank();S.user=AU.name;S.uid=AU.id;save();await push()}
+V.view='dash';render();toast('Bienvenue, '+S.user);dbSync(true)}catch(e){toast('Erreur : '+e.message)}}
+document.addEventListener('submit',e=>{if(e.target.dataset.f==='auth'){e.preventDefault();auth(e.target,e.submitter?.value||'in')}});
+A.out=async()=>{if(AU){try{await push()}catch(e){return toast('Pas de connexion : déconnexion annulée pour ne rien perdre')}}
+['forge_auth','forge_synced','forge_maj','forge_backup','forge_avant_v2'].forEach(k=>LS.removeItem(k));AU=null;S=blank();save();V.view='dash';render()};
+setInterval(()=>cloud(false),5000);addEventListener('online',()=>cloud(true));document.addEventListener('visibilitychange',()=>cloud(!document.hidden));
+render();autoSync();cloud(true);
+const H=new URLSearchParams(location.hash.slice(1));
+if(H.get('type')==='recovery'&&H.get('access_token')){const tok=H.get('access_token');history.replaceState(null,'',location.pathname);
+const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:999;background:#101114;display:grid;place-items:center;padding:20px';
+o.innerHTML='<form class="card" style="display:grid;gap:12px;width:100%;max-width:360px"><h3>Nouveau mot de passe</h3><input name="p" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"><button class="btn">Enregistrer</button></form>';
+document.body.append(o);o.firstChild.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:e.target.p.value})},tok);o.remove();toast('Mot de passe changé : connecte-toi')}catch(x){toast('Erreur : '+x.message)}})}
+else if(H.get('error_description')){toast('Lien invalide ou expiré');history.replaceState(null,'',location.pathname)}
 dbSync(true);
 </script>
 </body>
