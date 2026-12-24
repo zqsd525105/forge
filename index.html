@@ -114,6 +114,7 @@ textarea{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border-radiu
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center}.cal button,.cal i{aspect-ratio:1;border-radius:10px;font-style:normal;padding:0}.cal button{border:1px solid var(--bd);background:none;color:inherit}.cal .on{background:var(--acc);color:#000;font-weight:800}.cal .now{border:2px solid #fff}.ring.big{width:200px;height:200px;margin:12px auto}
 @media(min-width:821px){aside{overflow-y:auto}aside .nv{flex:none}aside .out{position:static!important;margin-top:auto!important;flex:none}main{width:100%;max-width:1000px;margin:0 auto;box-sizing:border-box}.trg{grid-template-columns:repeat(4,1fr)}.focus>*{width:100%;max-width:440px}.cal{max-width:480px;margin-inline:auto}}
 @media(hover:hover){button:hover{filter:brightness(1.18)}.tr:hover,.pod>div:hover{transform:translateY(-4px)}}
+#dbu,#dbk{width:100%;box-sizing:border-box;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -427,7 +428,23 @@ document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target
 if(e.key==='Escape'){const o=document.querySelector('.ov');if(o)o.remove();else if(on)A.focus();return}
 const q=on&&{' ':'.fdone',ArrowUp:'[data-k="kg"][data-v="2.5"]',ArrowDown:'[data-k="kg"][data-v="-2.5"]',ArrowRight:'[data-k="reps"][data-v="1"]',ArrowLeft:'[data-k="reps"][data-v="-1"]'}[e.key];if(q){e.preventDefault();document.activeElement?.blur();$(q)?.click()}});
 IC.cal='<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>';IC.tool='<path d="M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l3 2M9 2h6"/>';
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const dbOk=c=>!!c&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)&&/^sb_publishable_[\w-]+$/.test(c.key)&&/^[\w-]{8,40}$/.test(c.grp);
+const rpc=async(c,fn,body)=>{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
+async function dbSync(quiet){const c=S.db;if(!dbOk(c))return;try{const me=myStats();if(!S.dbSecret){S.dbSecret=hex(16);save()}
+await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
+(await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i).forEach(f=>{const L=friends().filter(x=>x.i!==f.i&&(x.i||x.u!==f.u));if(f.u===me.u||L.some(x=>x.u===f.u))f.u+=' '+f.i.slice(0,3);S.friends=L.concat(f)});
+S.dbAt=Date.now();save();if(V.view==='potes')render();if(!quiet)toast('Classement synchronisé')}catch(e){if(!quiet)toast('Connexion impossible ('+e.message+')')}}
+A.dbon=()=>{let c;const inv=$('#dbi').value.match(/FORGEDB:([A-Za-z0-9+\/=]+)/);try{c=inv?JSON.parse(atob(inv[1])):{url:$('#dbu').value.trim().replace(/\/+$/,''),key:$('#dbk').value.trim(),grp:hex(8)}}catch(e){return toast('Invitation invalide')}
+if(String(c.key).startsWith('sb_secret_'))return toast('STOP : clé secrète. Utilise la clé publishable.');
+if(!dbOk(c))return toast('Vérifie l’adresse et la clé publishable');S.db={url:c.url,key:c.key,grp:c.grp};save();render();dbSync()};
+A.dbsync=()=>dbSync();A.dboff=()=>{delete S.db;save();render()};
+A.dbinv=()=>{const t=$('#inv');t.select();navigator.clipboard?.writeText(t.value).catch(()=>{});document.execCommand?.('copy');toast('Invitation copiée')};
+const dbCard=()=>{const on=dbOk(S.db);return `<div class="card" style="margin-bottom:12px"><h3>${on?'🟢':'⚪'} Classement en ligne</h3>${on?`<p class="mut">${S.dbAt?'Synchronisé à '+new Date(S.dbAt).toLocaleTimeString('fr-FR'):'Pas encore synchronisé'}</p><textarea readonly id="inv" rows="2">FORGEDB:${btoa(JSON.stringify(S.db))}</textarea><div class="chips"><button class="btn sm" data-a="dbsync">Synchroniser</button><button class="btn ghost sm" data-a="dbinv">Copier l’invitation</button><button class="chip" data-a="dboff">Déconnecter</button></div>`:`<p class="mut">Colle une invitation reçue, ou remplis les 2 champs de ton projet Supabase.</p><textarea id="dbi" rows="2" placeholder="FORGEDB:…"></textarea><input id="dbu" placeholder="https://xxxx.supabase.co" autocapitalize="off"><input id="dbk" placeholder="sb_publishable_…" autocapitalize="off"><button class="btn" data-a="dbon">Connecter</button>`}</div>`};
+const p0=potesv;potesv=()=>p0().replace('</h2>','</h2>'+dbCard());
+const f1=A.finish;A.finish=()=>{f1();if(!S.cur)dbSync(true)};
 render();
+dbSync(true);
 </script>
 </body>
 </html>
