@@ -576,7 +576,7 @@ if(adm)it.unshift(['Panel admin',admin]);const d=box('<div><input id="pq" placeh
 const draw=()=>{l.replaceChildren(...it.filter(x=>x[0].toLowerCase().includes(q.value.toLowerCase())).slice(0,10).map(([t,f])=>{const b=document.createElement('button');b.className='it';b.textContent=t;b.onclick=()=>{close();f()};return b}))};q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter')l.firstChild?.click()};draw();q.focus();
 if(!adm&&AU)try{adm=await rpcA('forge_is_admin')===true;if(adm&&d.isConnected){it.unshift(['Panel admin',admin]);draw()}}catch(e){}}
 async function admin(){let s;try{s=await rpcA('forge_admin_stats')}catch(e){return toast('Accès refusé ou hors ligne')}
-const d=box('<div><h3>Panel admin</h3><p>Comptes : '+(+s.users)+'<br>Actifs sur 7 jours : '+(+s.active)+'<br>Inscrits sur 7 jours : '+(+s.recent)+'<br>Séances enregistrées : '+(+s.sessions)+'</p><button class="btn sm">Device Preview</button> <button class="btn ghost sm">Fermer</button></div>'),b=d.querySelectorAll('button');b[0].onclick=preview;b[1].onclick=close}
+const d=box('<div><h3>Panel admin</h3><p>Comptes : '+(+s.users)+'<br>Actifs sur 7 jours : '+(+s.active)+'<br>Inscrits sur 7 jours : '+(+s.recent)+'<br>Séances enregistrées : '+(+s.sessions)+'</p><button class="btn sm">Device Preview</button> <button class="btn ghost sm">Fermer</button> <button class="btn sm" onclick="FXusers()">Utilisateurs et réglages</button></div>'),b=d.querySelectorAll('button');b[0].onclick=preview;b[1].onclick=close}
 function preview(){const P={'iPhone SE':[375,667],'iPhone 15':[393,852],'Android':[360,800],'Pixel':[412,915],'Tablette':[820,1180],'PC':[1440,900]};
 const d=box('<div class="tb" style="background:none;max-width:none;width:100%"><select>'+Object.keys(P).map(n=>'<option>'+n+'</option>').join('')+'</select><input type="number" aria-label="Largeur"><input type="number" aria-label="Hauteur"><button>Pivoter</button><label>Zoom <input type="range" min="25" max="125" value="80"></label><button>Recharger</button><button>Plein écran</button><button>Débordement ?</button><button>Fermer</button><span></span></div><section style="margin:12px auto;flex:none"><iframe style="border:8px solid #000;border-radius:24px;background:#101114;transform-origin:0 0"></iframe></section>','dv');
 const [sel,w,h]=d.querySelectorAll('select,input'),z=d.querySelector('[type=range]'),f=d.querySelector('iframe'),out=d.querySelector('span'),[rot,re,fs,ov,x]=d.querySelectorAll('button');
@@ -584,8 +584,57 @@ const size=()=>{const W=Math.max(240,+w.value),H=Math.max(320,+h.value),k=z.valu
 sel.onchange=()=>{[w.value,h.value]=P[sel.value];size()};w.oninput=h.oninput=z.oninput=size;rot.onclick=()=>{[w.value,h.value]=[h.value,w.value];size()};re.onclick=()=>f.src=location.href;fs.onclick=()=>d.requestFullscreen?.();x.onclick=close;
 ov.onclick=()=>{try{const e=f.contentDocument.documentElement,n=e.scrollWidth-e.clientWidth;out.textContent=n>0?'Débordement horizontal : '+n+' px':'Aucun débordement horizontal'}catch(e){out.textContent='Vérification possible seulement sur le site hébergé'}};
 sel.value='iPhone 15';sel.onchange();f.src=location.href}
-document.getElementById('fk').onclick=palette;
+window.FXbox=box;window.FXclose=close;document.getElementById('fk').onclick=palette;
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}else if(e.key==='Escape')close()})})();
+</script>
+<style>
+html.lt{--bg:#f3f5f0;--card:#fff;--tx:#15171a;--mut:#596069;--bd:#dce0d5;color-scheme:light}html.lt body{background:var(--bg);color:var(--tx)}
+#fa,#fn{position:fixed;right:12px;z-index:50}#fa{bottom:128px}#fn{bottom:172px}
+[hidden]{display:none!important}.app main{animation:vin .25s}@keyframes vin{from{opacity:0}}
+.ed{border:1px dashed var(--acc);border-radius:12px;padding:6px;margin:8px 0;cursor:grab}
+@media(min-width:901px){html.mini .app{grid-template-columns:76px minmax(0,1fr)}html.mini aside .nv{font-size:0;justify-content:center}html.mini aside .nv svg{width:20px;height:20px}html.mini aside .logo{font-size:0}}
+</style><button id="fa" class="chip" aria-label="Apparence">⚙️</button><button id="fn" class="chip" aria-label="Notifications">🔔</button>
+<script>
+(()=>{const ui=()=>S.ui||(S.ui={}),$$=q=>[...document.querySelectorAll(q)];let edit=false,cfg={},shown='';
+const paint=()=>{const u=S.ui||{},h=document.documentElement;h.classList.toggle('lt',u.th==='light');h.classList.toggle('mini',!!u.mini);u.acc?h.style.setProperty('--acc',u.acc):h.style.removeProperty('--acc')};
+const set=(k,v)=>{ui()[k]=v;save();paint()};
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+function look(){const u=S.ui||{},d=FXbox('<div><h3>Apparence</h3><label>Thème <select><option value="dark">Sombre</option><option value="light">Clair</option></select></label><label>Couleur <input type="color" value="'+(u.acc||'#a3e635')+'"></label><p><button class="btn sm">Menu replié (PC)</button> <button class="btn sm">Plein écran</button> <button class="btn ghost sm">Couleur d’origine</button></p><p class="mut">Ctrl+K recherche, 1 à 9 pages, T thème, N notifications, F plein écran, Échap ferme.</p></div>'),sel=d.querySelector('select'),c=d.querySelector('input'),b=d.querySelectorAll('button');
+sel.value=u.th||'dark';sel.onchange=()=>set('th',sel.value);c.oninput=()=>set('acc',c.value);b[0].onclick=()=>set('mini',!ui().mini);b[1].onclick=full;b[2].onclick=()=>set('acc','')}
+/* notifications : chaque message réel de l'appli est archivé */
+const note=t=>{S.notes=[{t,d:Date.now(),c:/ami|classement|code/i.test(t)?'Compétition':/séance|record/i.test(t)?'Entraînement':'Système'}].concat(S.notes||[]).slice(0,50);save();badge()};
+const badge=()=>{const n=(S.notes||[]).filter(x=>x.d>(ui().seen||0)).length;document.getElementById('fn').textContent=n?'🔔 '+n:'🔔'};
+new MutationObserver(()=>{const t=document.getElementById('toast').textContent;if(t)note(t)}).observe(document.getElementById('toast'),{childList:true});
+function inbox(){const seen=ui().seen||0;FXbox('<div><h3>Notifications</h3>'+((S.notes||[]).map(x=>'<p>'+(x.d>seen?'● ':'')+esc(x.t)+'<br><small class="mut">'+x.c+', '+new Date(x.d).toLocaleString('fr-FR')+'</small></p>').join('')||'<p class="mut">Aucune notification.</p>')+'<button class="btn ghost sm" onclick="FXclose()">Fermer</button></div>');set('seen',Date.now());badge()}
+const prs=()=>{const m={},o=[];S.w.forEach(w=>w.exs.forEach(e=>{const k=Math.max(0,...work(e).map(x=>+x.kg||0));if(k>(m[e.n]||0)){m[e.n]=k;o.push({n:e.n,k,d:w.d})}}));return{m,o}};
+const fin=A.finish;A.finish=d=>{const a=prs().m;fin(d);Object.entries(prs().m).forEach(([n,k])=>{if(k>(a[n]||0))note('Nouveau record : '+n+', '+k+' kg')})};
+/* dashboard personnalisable */
+function dashboard(m){const u=ui(),blocks=[...m.children].filter(e=>e.tagName==='DIV'&&!e.classList.contains('modal'));
+blocks.forEach((e,i)=>e.dataset.id=(e.querySelector('h3')?.textContent.replace(/\d+/g,'').trim())||'bloc'+i);
+const o=u.order||[],pos=e=>{const i=o.indexOf(e.dataset.id);return i<0?99:i};blocks.sort((a,b)=>pos(a)-pos(b));
+const keep=()=>{u.order=blocks.map(e=>e.dataset.id);save();render()},move=(i,j)=>{if(j<0||j>=blocks.length)return;blocks.splice(j,0,blocks.splice(i,1)[0]);keep()},btn=(t,f)=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=f;return b};
+blocks.forEach((e,i)=>{m.append(e);const off=(u.hide||[]).includes(e.dataset.id);if(!edit){e.hidden=off;return}e.classList.add('ed');e.draggable=true;e.style.opacity=off?.4:1;
+e.prepend(btn('↑',()=>move(i,i-1)),btn('↓',()=>move(i,i+1)),btn(off?'Afficher':'Masquer',()=>{u.hide=off?u.hide.filter(x=>x!==e.dataset.id):(u.hide||[]).concat(e.dataset.id);save();render()}));
+e.ondragstart=v=>v.dataTransfer.setData('text',i);e.ondragover=v=>v.preventDefault();e.ondrop=v=>{v.preventDefault();move(+v.dataTransfer.getData('text'),i)}});
+m.append(btn(edit?'Terminer':'Personnaliser le dashboard',()=>{edit=!edit;render()}))}
+function records(m){const o=prs().o.slice(-30).reverse(),d=document.createElement('div');d.className='card';d.innerHTML='<h3>Historique des records</h3>'+(o.map(r=>'<p>'+esc(r.n)+' : <b>'+r.k+' kg</b> <span class="mut">'+new Date(r.d).toLocaleDateString('fr-FR')+'</span></p>').join('')||'<p class="mut">Termine une séance avec des charges pour voir tes records.</p>');m.append(d)}
+const after=()=>{paint();badge();const m=document.querySelector('.app main');if(!m||m.dataset.fx)return;m.dataset.fx=1;if(V.view==='dash')dashboard(m);if(V.view==='stats')records(m);gate()};
+new MutationObserver(after).observe(document.getElementById('root'),{childList:true});
+/* configuration serveur */
+const call=async(f,b)=>api('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(b||{})},await token());
+function gate(){const off=cfg.off||[];$$('[data-a="go"]').forEach(b=>b.hidden=off.includes(b.dataset.v));if(off.includes(V.view)){A.go({v:'dash'});return}
+const why=cfg.suspended?'Compte suspendu.':cfg.maintenance&&!cfg.admin?'FORGE est en maintenance. Reviens bientôt.':'';let g=document.getElementById('gate');
+if(why&&!g){g=document.createElement('div');g.id='gate';g.style.cssText='position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center';document.body.append(g)}if(g){if(why&&AU)g.innerHTML='<div>'+why+'</div>';else g.remove()}}
+const load_=async()=>{if(!AU){cfg={};gate();return}try{cfg=await call('forge_config')||{};gate()}catch(e){}};setInterval(load_,60000);load_();
+window.FXusers=async()=>{let U_,c;try{U_=await call('forge_admin_users');c=await call('forge_config')}catch(e){return toast('Exécute forge_admin_2.sql dans Supabase')}
+const F={gen:'Générateur',rank:'Ranked',recup:'Récupération',defi:'Défis',potes:'Compétition'},d=FXbox('<div><h3>Réglages</h3><label><input type="checkbox" id="mt" style="width:auto" '+(c.maintenance?'checked':'')+'> Mode maintenance</label><p>'+Object.entries(F).map(([k,l])=>'<label><input type="checkbox" style="width:auto" data-f="'+k+'" '+(c.off.includes(k)?'':'checked')+'> '+l+'</label> ').join('')+'</p><h3>Utilisateurs</h3><input id="uq" placeholder="Rechercher un nom ou un e-mail"><div id="ul"></div><button class="btn ghost sm" onclick="FXclose()">Fermer</button></div>');
+d.querySelectorAll('[type=checkbox]').forEach(x=>x.onchange=async()=>{try{await call('forge_admin_settings',{m:d.querySelector('#mt').checked,o:[...d.querySelectorAll('[data-f]')].filter(y=>!y.checked).map(y=>y.dataset.f)});await load_();toast('Réglages enregistrés')}catch(e){toast('Refusé')}});
+const l=d.querySelector('#ul'),q=d.querySelector('#uq'),draw=()=>{l.innerHTML='';U_.filter(x=>((x.name||'')+x.email).toLowerCase().includes(q.value.toLowerCase())).forEach(x=>{const p=document.createElement('p');p.innerHTML=esc(x.name||'Sans nom')+' <span class="mut">'+esc(x.email)+', '+(+x.sessions)+' séances'+(x.admin?', admin':'')+(x.suspended?', suspendu':'')+'</span><br>';
+[['suspended',x.suspended?'Réactiver':'Suspendre'],['admin',x.admin?'Retirer admin':'Rendre admin']].forEach(([k,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>ask(t+' : '+x.email+' ?',async()=>{try{await call('forge_admin_set',{target:x.id,what:k,val:!x[k]});FXusers()}catch(e){toast('Refusé')}});if(k==='admin'||k==='suspended')p.append(b)});l.append(p)})};q.oninput=draw;draw();
+d.addEventListener('click',e=>{if(e.target.closest('button')?.textContent.match(/Suspendre|Réactiver|admin/))FXclose()})};
+document.getElementById('fa').onclick=look;document.getElementById('fn').onclick=inbox;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||!S.user||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==='t')set('th',ui().th==='light'?'dark':'light');else if(k==='n')inbox();else if(k==='f')full();else if(/^[1-9]$/.test(k))$$('aside [data-a="go"]')[k-1]?.click()});
+after()})();
 </script>
 </body>
 </html>
