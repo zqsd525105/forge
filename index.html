@@ -404,21 +404,25 @@ const myStats=()=>{const W=S.w.filter(w=>new Date(w.d)>=mon()),l={};S.w.forEach(
 return{i:pid(),d:Date.now(),u:String(S.pseudo||(typeof S.user==='string'?S.user:S.user?.name||S.user?.n||'Moi')).slice(0,20),p:pts(),wv:Math.round(W.reduce((a,w)=>a+vol(w),0)),ws:W.length,v:Math.round(totals().v),k:+mon(),l}};
 const num=x=>Math.max(0,+x||0);
 const clean=o=>({i:String(o.i||'').replace(/\W/g,'').slice(0,8),d:num(o.d),u:String(o.u||'Ami').slice(0,20),p:num(o.p),wv:num(o.wv),ws:num(o.ws),v:num(o.v),k:num(o.k),l:Object.fromEntries(Object.entries(o.l||{}).slice(0,80).map(([n,v])=>[String(n).slice(0,50),num(v)]))});
-const friends=()=>(Array.isArray(S.friends)?S.friends:[]).map(clean);
+const arr=a=>Array.isArray(a)?a:[],key=f=>f.i||f.u;
+const friends=()=>{const m=new Map(),hid=arr(S.hid);[...arr(S.man),...arr(S.friends)].map(clean).forEach(f=>{if(hid.includes(key(f))||f.i&&f.i===S.pid)return;const o=m.get(key(f));if(!o||o.d<=f.d)m.set(key(f),f)});
+const L=[...m.values()],seen=new Set([myStats().u]);return L.filter(f=>f.i||!L.some(x=>x.i&&x.u===f.u)).sort((a,b)=>key(a)<key(b)?-1:1).map(f=>{if(seen.has(f.u))f.u=f.u.slice(0,15)+' #'+key(f).slice(0,3);seen.add(f.u);return f})};
 const fcode=()=>'FORGE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(myStats()))));
 A.send=()=>{const t='Défie-moi sur FORGE 💪 '+fcode();if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard?.writeText(t);toast('Code copié')}};
 const pid=()=>S.pid||(S.pid=Math.random().toString(36).slice(2,8).toUpperCase(),save(),S.pid);
 A.addf=()=>{const raw=$('#fc').value,k=raw.indexOf('FORGE1:');if(k<0)return toast('Colle le message complet, avec FORGE1:');
 const s=raw.slice(k+7),dec=t=>clean(JSON.parse(decodeURIComponent(escape(atob(t.match(/^[A-Za-z0-9+\/]*=*/)[0])))));let f;
 try{f=dec(s)}catch(e){try{f=dec(s.replace(/\s+/g,''))}catch(x){return toast('Code incomplet : recopie-le en entier')}}
+if(!f.k||f.u==='Ami')return toast('Code invalide');
 const me=myStats();if(f.i?f.i===me.i:f.u===me.u&&f.p===me.p&&f.v===me.v)return toast('C’est TON code : il faut celui de ton pote');
-if(f.u===me.u)f.u+=' (ami)';S.friends=friends().filter(x=>x.u!==f.u&&(!f.i||x.i!==f.i)).concat(f);save();render();toast(f.u+' ajouté : '+f.p+' points')};
+const old=arr(S.man).map(clean).concat(arr(S.friends).map(clean)).find(x=>key(x)===key(f));if(old&&old.d>f.d){S.hid=arr(S.hid).filter(k=>k!==key(f));save();render();return toast('Ami déjà à jour (code plus ancien ignoré)')}
+S.hid=arr(S.hid).filter(k=>k!==key(f));S.man=arr(S.man).filter(x=>key(clean(x))!==key(f)).concat(f);save();render();toast(f.u+' ajouté : '+f.p+' points')};
 A.copy=()=>{const t=$('#mc');t.select();navigator.clipboard?.writeText(t.value).catch(()=>{});try{document.execCommand('copy')}catch(e){}toast('Code copié')};
 A.pseudo=()=>{S.pseudo=$('#ps').value.replace(/[<>"]/g,'').trim().slice(0,20);save();render();toast('Pseudo enregistré')};
-A.delf=d=>ask('Retirer cet ami ?',()=>{S.friends=friends().filter(x=>x.u!==d.u);save();render()});
+A.delf=d=>ask('Retirer cet ami ?',()=>{const f=friends().find(x=>x.u===d.u);if(!f)return;S.hid=arr(S.hid).concat(key(f));S.man=arr(S.man).filter(x=>key(clean(x))!==key(f));V.duel=null;save();render()});
 A.duel=d=>{V.duel=d.u;render();$('#duel')?.scrollIntoView?.({behavior:'smooth'})};
 document.addEventListener('change',e=>{if(e.target.id==='lm'){V.lm=e.target.value;render()}});
-function potesv(){const me=myStats(),fr=friends(),all=[me,...fr],m=V.lm||'Points',wk=(f,k)=>f.k===me.k?f[k]:0;
+function potesv(){const me=myStats(),fr=friends(),all=[me,...fr],m=V.lm||'Points',same=f=>Math.abs(f.k-me.k)<2*864e5,wk=(f,k)=>same(f)?f[k]:0;
 const M={Points:f=>f.p,'Volume semaine (kg)':f=>wk(f,'wv'),'Séances semaine':f=>wk(f,'ws'),'Tonnage total (kg)':f=>f.v};
 [...new Set(all.flatMap(f=>Object.keys(f.l)))].forEach(n=>M['Record '+n]=f=>f.l[n]||0);
 const val=M[m]||M.Points,R=[...all].sort((a,b)=>val(b)-val(a)),who=f=>f===me?'Toi':esc(f.u);
@@ -427,7 +431,7 @@ if(f){const D=[['Points',me.p,f.p],['Volume semaine',me.wv,wk(f,'wv')],['Tonnage
 duel=`<div class="card res" id="duel"><h3>⚔️ Toi ${D.filter(d=>d[1]>d[2]).length} – ${D.filter(d=>d[2]>d[1]).length} ${esc(f.u)}</h3>${D.map(([l,a,b],i)=>`<div class="gx duel" style="--i:${i}"><b class="${a>b?'win':''}">${a}</b><span>${esc(l)}</span><b class="${b>a?'win':''}">${b}</b></div>`).join('')}</div>`}
 return `<h2>Compétition</h2><div class="card"><select id="lm" style="width:100%">${Object.keys(M).map(k=>`<option ${k===m?'selected':''}>${esc(k)}</option>`).join('')}</select>
 <div class="pod">${[1,0,2].filter(i=>R[i]).map(i=>`<div style="--h:${[160,125,105][i]}px"><i>${['🥇','🥈','🥉'][i]}</i><b>${who(R[i])}</b><span>${val(R[i])}</span><small style="color:${RC[rank(R[i].p).i]}">${rank(R[i].p).l}</small></div>`).join('')}</div>
-${R.map((x,i)=>`<div class="gx ${x===me?'me':''}" style="--i:${i}"><b>${i+1}</b><div>${who(x)}<br><span class="mut">${val(x)}${x!==me&&x.k!==me.k?' · code à actualiser':''}</span></div>${x===me?'':`<button class="chip" data-a="duel" data-u="${esc(x.u)}">Duel</button><button class="chip" data-a="delf" data-u="${esc(x.u)}" aria-label="Retirer">×</button>`}</div>`).join('')}</div>${duel}
+${R.map((x,i)=>`<div class="gx ${x===me?'me':''}" style="--i:${i}"><b>${i+1}</b><div>${who(x)}<br><span class="mut">${val(x)}${x!==me&&!same(x)?' · code à actualiser':''}</span></div>${x===me?'':`<button class="chip" data-a="duel" data-u="${esc(x.u)}">Duel</button><button class="chip" data-a="delf" data-u="${esc(x.u)}" aria-label="Retirer">×</button>`}</div>`).join('')}</div>${duel}
 <div class="card"><h3>1. Ton pseudo</h3><div class="chips"><input id="ps" maxlength="20" value="${esc(me.u)}"><button class="btn ghost sm" data-a="pseudo">Changer</button></div>
 <h3>2. Envoie TON code</h3><p class="mut">#${me.i} · ${esc(me.u)} · ${me.p} points · ${me.ws} séance(s) cette semaine</p><textarea readonly id="mc" rows="3">${esc(me.u)} #${me.i} ${fcode()}</textarea><div class="chips"><button class="btn" data-a="send">Envoyer</button><button class="btn ghost" data-a="copy">Copier</button></div>
 <h3>3. Colle SON code</h3><textarea id="fc" rows="3" placeholder="Colle ici le message de ton pote"></textarea><button class="btn" data-a="addf">Ajouter / actualiser</button></div>`}
@@ -463,7 +467,7 @@ const dbOk=c=>!!c&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)&&/^sb_publi
 const rpc=async(c,fn,body)=>{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
 async function dbSync(quiet){const c=DB;if(!S.user)return;try{const me=myStats();if(!S.dbSecret){S.dbSecret=hex(16);save()}
 await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
-(await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i).forEach(f=>{const L=friends().filter(x=>x.i!==f.i&&(x.i||x.u!==f.u));if(f.u===me.u||L.some(x=>x.u===f.u))f.u+=' '+f.i.slice(0,3);S.friends=L.concat(f)});
+const B=(await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i),ids=new Set(B.map(f=>f.i));S.friends=arr(S.friends).filter(x=>!ids.has(x.i)).concat(B);
 S.dbAt=Date.now();save();if(V.view==='potes')render();if(!quiet)toast('Classement synchronisé')}catch(e){if(!quiet)toast('Connexion impossible ('+e.message+')')}}
 A.dbsync=()=>dbSync();
 const dbCard=()=>`<div class="card" style="margin-bottom:12px"><h3>${S.dbAt?'🟢':'⚪'} Classement en ligne</h3><p class="mut">${S.dbAt?'Synchronisé à '+new Date(S.dbAt).toLocaleTimeString('fr-FR'):'Pas encore synchronisé'}</p><button class="btn sm" data-a="dbsync">Synchroniser</button></div>`;
@@ -481,7 +485,7 @@ const keep=(j,name)=>{AU={id:j.user.id,tok:j.access_token,ref:j.refresh_token,ex
 const token=async()=>{if(Date.now()>AU.exp-60000){try{keep(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:AU.ref})}),AU.name)}catch(e){if(e.status===400||e.status===401){AU=null;LS.removeItem('forge_auth');render();toast('Session expirée : reconnecte-toi')}throw e}}return AU.tok};
 const row=async()=>(await api('/rest/v1/forge_data?select=data,maj',{},await token()))[0];
 const push=async()=>{const t=pay(),r=await api('/rest/v1/forge_data?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({uid:AU.id,data:JSON.parse(t),maj:new Date().toISOString()})},await token());LS.setItem('forge_maj',r[0].maj);LS.setItem('forge_synced',sum(t))};
-const adopt=r=>{const o=load(JSON.stringify(r.data));S=Object.assign(blank(),o,{uid:AU.id});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',sum(pay()));render()};
+const adopt=r=>{const o=load(JSON.stringify(r.data));const fr=S.uid===AU.id?S.friends:[];S=Object.assign(blank(),o,{uid:AU.id,friends:fr});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',sum(pay()));render()};
 async function cloud(pull){if(!AU||busy)return;busy=true;try{if(!S.user){S.user=AU.name;S.uid=AU.id;save()}
 if(!LS.getItem('forge_synced')){const r=await row();if(r){backup();adopt(r)}else await push()}
 else if(sum(pay())!==LS.getItem('forge_synced'))await push();
@@ -555,6 +559,33 @@ document.addEventListener('click',e=>{const t=e.target.closest('#find,#flip,#min
 ['pointerover','focusin','click'].forEach(n=>document.addEventListener(n,e=>{const t=e.target.dataset?.tip;if(t&&$('#tip'))$('#tip').textContent=t}));
 const r1=render;render=()=>{const had=$('.modal');r1();if(had)$('.modal')?.classList.add('still')};
 render();
+</script>
+<style>
+.fx{position:fixed;inset:0;z-index:99;background:#000b;display:flex;flex-direction:column;align-items:center;padding:6vh 12px;overflow:auto}
+.fx>div{width:min(560px,100%);background:#1b1d22;color:#fff;border-radius:14px;padding:12px}.fx input,.fx select{width:100%;margin-bottom:8px}
+.fx .it{display:block;width:100%;text-align:left;padding:10px;background:none;border:0;color:#fff}.fx .it:hover,.fx .it:focus{background:#a3e63522}
+.fx.dv{padding:8px;background:#101114}.dv .tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#fff}.dv .tb>*{width:auto;margin:0}.dv .tb input[type=number]{width:80px}
+#fk{position:fixed;right:12px;bottom:84px;z-index:50}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><button id="fk" class="chip" aria-label="Rechercher">🔎</button>
+<script>
+(()=>{let adm=false;const box=(h,c='')=>{close();const d=document.createElement('div');d.className='fx '+c;d.innerHTML=h;document.body.append(d);return d},close=()=>document.querySelector('.fx')?.remove();
+const rpcA=async fn=>api('/rest/v1/rpc/'+fn,{method:'POST',body:'{}'},await token());
+async function palette(){if(!S.user)return;const it=[...new Map([...document.querySelectorAll('[data-a="go"]')].map(b=>[b.dataset.v,[b.textContent.trim(),()=>A.go({v:b.dataset.v})]])).values()];
+ALL().forEach(e=>it.push(['Exercice : '+e[0],()=>{V.q=e[0];V.m='';A.go({v:'ex'})}]));S.progs.forEach(p=>it.push(['Programme : '+p.n,()=>A.go({v:'prog'})]));friends().forEach(f=>it.push(['Ami : '+f.u,()=>{A.go({v:'potes'});A.duel({u:f.u})}]));
+if(adm)it.unshift(['Panel admin',admin]);const d=box('<div><input id="pq" placeholder="Rechercher…" autocomplete="off"><div></div></div>'),q=d.querySelector('input'),l=q.nextSibling;
+const draw=()=>{l.replaceChildren(...it.filter(x=>x[0].toLowerCase().includes(q.value.toLowerCase())).slice(0,10).map(([t,f])=>{const b=document.createElement('button');b.className='it';b.textContent=t;b.onclick=()=>{close();f()};return b}))};q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter')l.firstChild?.click()};draw();q.focus();
+if(!adm&&AU)try{adm=await rpcA('forge_is_admin')===true;if(adm&&d.isConnected){it.unshift(['Panel admin',admin]);draw()}}catch(e){}}
+async function admin(){let s;try{s=await rpcA('forge_admin_stats')}catch(e){return toast('Accès refusé ou hors ligne')}
+const d=box('<div><h3>Panel admin</h3><p>Comptes : '+(+s.users)+'<br>Actifs sur 7 jours : '+(+s.active)+'<br>Inscrits sur 7 jours : '+(+s.recent)+'<br>Séances enregistrées : '+(+s.sessions)+'</p><button class="btn sm">Device Preview</button> <button class="btn ghost sm">Fermer</button></div>'),b=d.querySelectorAll('button');b[0].onclick=preview;b[1].onclick=close}
+function preview(){const P={'iPhone SE':[375,667],'iPhone 15':[393,852],'Android':[360,800],'Pixel':[412,915],'Tablette':[820,1180],'PC':[1440,900]};
+const d=box('<div class="tb" style="background:none;max-width:none;width:100%"><select>'+Object.keys(P).map(n=>'<option>'+n+'</option>').join('')+'</select><input type="number" aria-label="Largeur"><input type="number" aria-label="Hauteur"><button>Pivoter</button><label>Zoom <input type="range" min="25" max="125" value="80"></label><button>Recharger</button><button>Plein écran</button><button>Débordement ?</button><button>Fermer</button><span></span></div><section style="margin:12px auto;flex:none"><iframe style="border:8px solid #000;border-radius:24px;background:#101114;transform-origin:0 0"></iframe></section>','dv');
+const [sel,w,h]=d.querySelectorAll('select,input'),z=d.querySelector('[type=range]'),f=d.querySelector('iframe'),out=d.querySelector('span'),[rot,re,fs,ov,x]=d.querySelectorAll('button');
+const size=()=>{const W=Math.max(240,+w.value),H=Math.max(320,+h.value),k=z.value/100;f.style.width=W+16+'px';f.style.height=H+16+'px';f.style.transform='scale('+k+')';Object.assign(f.parentNode.style,{width:(W+16)*k+'px',height:(H+16)*k+'px'});out.textContent=W+' × '+H+' px, '+z.value+' %'};
+sel.onchange=()=>{[w.value,h.value]=P[sel.value];size()};w.oninput=h.oninput=z.oninput=size;rot.onclick=()=>{[w.value,h.value]=[h.value,w.value];size()};re.onclick=()=>f.src=location.href;fs.onclick=()=>d.requestFullscreen?.();x.onclick=close;
+ov.onclick=()=>{try{const e=f.contentDocument.documentElement,n=e.scrollWidth-e.clientWidth;out.textContent=n>0?'Débordement horizontal : '+n+' px':'Aucun débordement horizontal'}catch(e){out.textContent='Vérification possible seulement sur le site hébergé'}};
+sel.value='iPhone 15';sel.onchange();f.src=location.href}
+document.getElementById('fk').onclick=palette;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}else if(e.key==='Escape')close()})})();
 </script>
 </body>
 </html>
