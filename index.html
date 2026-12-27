@@ -267,7 +267,7 @@ setInterval(tick,500);
 const A={
 askyes:()=>{const f=V.ask.f;V.ask=null;f()},
 askno:()=>{V.ask=null;render()},
-hdel:d=>ask('Supprimer cette séance de l’historique ?',()=>{S.w.splice(+d.i,1);save();toast('Séance supprimée');render()}),
+hdel:d=>ask('Supprimer cette séance de l’historique ?',()=>{(S.del=S.del||[]).push(...S.w.splice(+d.i,1).map(w=>w.d));save();toast('Séance supprimée');render()}),
 again:d=>{const w=S.w[+d.i],go=()=>{S.cur={start:Date.now(),exs:w.exs.map(e=>({n:e.n,note:'',rest:e.rest,rr:e.rr,sets:e.sets.map(s=>({kg:s.kg,reps:s.reps,wu:s.wu,ok:false}))}))};V.view='train';save();render()};S.cur?ask('Une séance est en cours. La remplacer ?',go):go()},
 rest:d=>{V.rest=+d.d?Math.max(V.rest,Date.now())+ +d.d*1000:0;tick()},
 apply:d=>{const e=S.cur.exs[+d.e],sg=sug(e.n,e.rr);if(!sg)return;e.sets.forEach(s=>{if(!s.ok){s.kg=sg.kg;s.reps=sg.reps}});save();render();toast('Objectif appliqué')},
@@ -515,8 +515,9 @@ const api=async(path,opt={},tok)=>{const r=await fetch(DB.url+path,{...opt,heade
 const keep=(j,name)=>{AU={id:j.user.id,tok:j.access_token,ref:j.refresh_token,exp:Date.now()+j.expires_in*1000,name:j.user.user_metadata?.name||name};LS.setItem('forge_auth',JSON.stringify(AU))};
 const token=async()=>{if(Date.now()>AU.exp-60000){try{keep(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:AU.ref})}),AU.name)}catch(e){if(e.status===400||e.status===401){AU=null;LS.removeItem('forge_auth');render();toast('Session expirée : reconnecte-toi')}throw e}}return AU.tok};
 const row=async()=>(await api('/rest/v1/forge_data?select=data,maj',{},await token()))[0];
-const push=async()=>{const t=pay(),r=await api('/rest/v1/forge_data?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({uid:AU.id,data:JSON.parse(t),maj:new Date().toISOString()})},await token());LS.setItem('forge_maj',r[0].maj);LS.setItem('forge_synced',sum(t))};
-const adopt=r=>{const o=load(JSON.stringify(r.data));const fr=S.uid===AU.id?S.friends:[];S=Object.assign(blank(),o,{uid:AU.id,friends:fr});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',sum(pay()));render()};
+const push=async()=>{const old=await row();if(old&&S.uid===AU.id){const n=S.w.length;mrg(S,load(JSON.stringify(old.data)));save();if(S.w.length!==n)render()}const t=pay(),r=await api('/rest/v1/forge_data?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({uid:AU.id,data:JSON.parse(t),maj:new Date().toISOString()})},await token());LS.setItem('forge_maj',r[0].maj);LS.setItem('forge_synced',sum(t))};
+function mrg(a,b){a.del=[...new Set([...(a.del||[]),...(b.del||[])])];const m=new Map();[...(b.w||[]),...(a.w||[])].forEach(w=>m.set(w.d,w));a.w=[...m.values()].filter(w=>!a.del.includes(w.d)).sort((x,y)=>x.d<y.d?-1:1);return a}
+const adopt=r=>{const o=load(JSON.stringify(r.data)),n=o.w.length;if(!S.uid||S.uid===AU.id){if(S.cur&&!o.cur&&!o.w.some(w=>Date.parse(w.d)>=S.cur.start))o.cur=S.cur;mrg(o,S)}const plus=o.w.length>n;const fr=S.uid===AU.id?S.friends:[];S=Object.assign(blank(),o,{uid:AU.id,friends:fr});U=[];save();LS.setItem('forge_maj',r.maj);LS.setItem('forge_synced',plus?'fusion':sum(pay()));render()};
 async function cloud(pull){if(!AU||busy)return;busy=true;try{if(!S.user){S.user=AU.name;S.uid=AU.id;save()}
 if(!LS.getItem('forge_synced')){const r=await row();if(r){backup();adopt(r)}else await push()}
 else if(sum(pay())!==LS.getItem('forge_synced'))await push();
@@ -999,7 +1000,7 @@ c.insertAdjacentHTML('beforeend',`<div class="row">${st('lk',-2.5,'−2,5 kg')}$
 A.step=d=>{const i=q(`[data-lv=${d.k}]`);i.value=+i.value+ +d.d;i.dispatchEvent(new Event('input',{bubbles:true}));buzz(10)};
 const pick=n=>A.lvpick({n});
 A.dice=()=>{const l=ALL().filter(e=>e[0]!==name());pick(l[Math.random()*l.length|0][0])};
-A.unlog=()=>{const n=name(),w=[...S.w].reverse().find(w=>w.quick&&w.exs.some(e=>e.n===n));if(!w)return toast('Aucune série à annuler');const e=w.exs.find(e=>e.n===n);e.sets.pop();if(!e.sets.length)w.exs.splice(w.exs.indexOf(e),1);if(!w.exs.length)S.w.splice(S.w.indexOf(w),1);save();render();toast('Série annulée')};
+A.unlog=()=>{const n=name(),w=[...S.w].reverse().find(w=>w.quick&&w.exs.some(e=>e.n===n));if(!w)return toast('Aucune série à annuler');const e=w.exs.find(e=>e.n===n);e.sets.pop();if(!e.sets.length)w.exs.splice(w.exs.indexOf(e),1);if(!w.exs.length)(S.del=S.del||[]).push(...S.w.splice(S.w.indexOf(w),1).map(w=>w.d));save();render();toast('Série annulée')};
 const move=d=>{const l=ALL().map(e=>e[0]);pick(l[(l.indexOf(name())+d+l.length)%l.length]);q('.lv-car')?.animate([{transform:`translateX(${d*40}px)`,opacity:.3},{transform:'none',opacity:1}],220)};
 let x0;addEventListener('touchstart',e=>x0=e.target.closest('.lv-car')?e.touches[0].clientX:null,{passive:true});
 addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)move(d<0?1:-1)});
@@ -1103,6 +1104,16 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .noimg .exo-img{display:none}.noanim *{animation:none!important;transition:none!important}</style>`);
 render();add();
 })();
+</script>
+<style>#root .card h3{margin-bottom:10px}#root .card .btn{margin-block:4px}@media(max-width:820px){#root .card+.card{margin-top:12px}}</style>
+<script>
+A.rec=async()=>{const f=new Map(),take=o=>(o?.w||o?.data?.w||[]).forEach(w=>{if(w?.d&&w.exs&&!S.w.some(x=>x.d===w.d))f.set(w.d,w)});
+for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('forge'))try{take(JSON.parse(localStorage.getItem(k)))}catch(e){}}
+try{if(AU)take(await row())}catch(e){}
+if(!f.size)return toast('Aucune séance à récupérer sur cet appareil');
+const l=[...f.values()];ask(l.length+' séance(s) trouvée(s) : '+l.map(w=>new Date(w.d).toLocaleDateString('fr-FR')).join(', ')+'. Les remettre ?',()=>{const o=load(JSON.stringify({...S,w:l}));S.del=(S.del||[]).filter(d=>!f.has(d));S.w=[...S.w,...o.w].sort((a,b)=>a.d<b.d?-1:1);save();render();toast('Séances récupérées')})};
+(()=>{const add=()=>{if(!S.user||!['dash','space','stats'].includes(V.view)||document.getElementById('rec'))return;const c=document.querySelector('#root .card');c?.parentNode.insertBefore(Object.assign(document.createElement('button'),{id:'rec',className:'btn ghost',textContent:'🛟 Récupérer des séances perdues',onclick:A.rec,style:'width:100%;margin-bottom:12px'}),c)};
+new MutationObserver(add).observe(document.getElementById('root'),{childList:true});add()})();
 </script>
 </body>
 </html>
