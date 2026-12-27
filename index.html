@@ -360,7 +360,7 @@ const SH='<ellipse cx="62" cy="81" rx="14" ry="15"/>',AR='<ellipse cx="51" cy="1
 const FRONT={'Épaules':SH,Pectoraux:'<path d="M99 74L75 78Q68 112 99 108Z"/>',Biceps:AR,'Avant-bras':'<ellipse cx="43" cy="159" rx="8" ry="24" transform="rotate(12 43 159)"/>',Abdominaux:'<path d="M84 114h15v20H84zM84 137h15v20H84zM85 160h14v24H85z"/>',Quadriceps:'<ellipse cx="83" cy="242" rx="13" ry="42"/>'};
 const BACK={'Épaules':SH,Dos:'<path d="M99 66L76 79L81 140L99 170Z"/>',Triceps:AR,Fessiers:'<ellipse cx="86" cy="196" rx="13" ry="17"/>','Ischio-jambiers':'<ellipse cx="83" cy="250" rx="12" ry="34"/>',Mollets:'<ellipse cx="79" cy="326" rx="11" ry="30"/>'};
 const MT=[0,30,100,200,350,500,750];
-const mrank=n=>{if(!n)return{l:'Non classé',c:'#3a404b',left:1};const i=MT.filter(t=>n>=t).length-1;if(i===6)return{l:RK[6],c:RC[6],left:0};const st=(MT[i+1]-MT[i])/3,d=Math.floor((n-MT[i])/st);return{l:RK[i]+' '+['III','II','I'][d],c:RC[i],left:Math.ceil(MT[i]+(d+1)*st-n)}};
+const mrank=n=>{if(!n)return{l:'Non classé',c:'#3a404b',left:1};const i=MT.filter(t=>n>=t).length-1;if(i===6)return{l:RK[6],c:RC[6],left:0};const st=(MT[i+1]-MT[i])/3,d=Math.floor((n-MT[i])/st);return{l:RK[i]+' '+['I','II','III'][d],c:RC[i],left:Math.ceil(MT[i]+(d+1)*st-n)}};
 function bodyCard(){const g={};S.w.forEach(w=>w.exs.forEach(e=>{const x=ALL().find(a=>a[0]===e.n);if(x)g[x[1]]=(g[x[1]]||0)+e.sets.filter(s=>s.ok&&!s.wu).length}));
 const names=[...new Set([...Object.keys(FRONT),...Object.keys(BACK)])],sel=V.mus||'Pectoraux',k=mrank(g[sel]);
 const half='<path d="M100 60L60 69L77 194H100Z"/><path d="M62 82L46 148L36 214" fill="none" stroke="#1f232a" stroke-width="21" stroke-linecap="round"/><path d="M86 190L81 290L79 385" fill="none" stroke="#1f232a" stroke-width="29" stroke-linecap="round"/>';
@@ -390,7 +390,7 @@ const mig=Math.min(600,Math.round(xp(ws.filter(w=>w.d<CUT))*.2));return{p:mig+lo
 const pts=()=>force().p;
 const EMB=['M30 32l20 14 20-14v12L50 58 30 44z','M30 24l20 14 20-14v10L50 48 30 34zm0 24l20 14 20-14v10L50 72 30 58z','M50 22l8 18 20 2-15 14 4 20-17-10-17 10 4-20-15-14 20-2z','M50 18l10 22 22 10-22 10-10 22-10-22-22-10 22-10z','M32 30h36l14 16-32 34-32-34z','M22 68l-4-36 18 14 14-24 14 24 18-14-4 36z','M50 14c4 18 24 22 24 44a24 24 0 01-48 0c0-12 8-16 10-26 6 4 8 10 8 14 6-8 8-18 6-32z'];
 const emblem=(i,z)=>`<svg class="emb" viewBox="0 0 100 100" width="${z}" height="${z}"><path d="M50 3l42 22v50L50 97 8 75V25z" fill="#0c0e11" stroke="${RC[i]}" stroke-width="4"/><path d="${EMB[i]}" fill="${RC[i]}"/></svg>`;
-const rank=p=>{const i=TH.filter(t=>p>=t).length-1;if(i===6)return{i,l:RK[6],pc:100,left:0};const st=(TH[i+1]-TH[i])/3,d=Math.floor((p-TH[i])/st);return{i,l:RK[i]+' '+['III','II','I'][d],pc:(p-TH[i]-d*st)/st*100,left:Math.ceil(TH[i]+(d+1)*st-p)}};
+const rank=p=>{const i=TH.filter(t=>p>=t).length-1;if(i===6)return{i,l:RK[6],pc:100,left:0};const st=(TH[i+1]-TH[i])/3,d=Math.floor((p-TH[i])/st);return{i,l:RK[i]+' '+['I','II','III'][d],pc:(p-TH[i]-d*st)/st*100,left:Math.ceil(TH[i]+(d+1)*st-p)}};
 const rankCard=()=>{const p=pts(),k=rank(p);return `<div class="card" style="text-align:center;margin-bottom:12px">${emblem(k.i,120)}<h3 style="font-size:32px;color:${RC[k.i]}">${k.l}</h3><p class="mut">${p} points de force · ${xp()} XP d’activité</p><div class="mt"><div class="fill" style="height:100%;width:${k.pc}%;background:${RC[k.i]}"></div></div><p class="mut">${k.left?'Encore '+k.left+' pts · ensuite '+rank(p+k.left).l:'Rang maximal'}</p></div>`};
 const d1=dash;dash=()=>d1().replace('</h2>','</h2>'+rankCard());
 const sm=summary;summary=()=>sm().replace('<div class="list">',`<p class="acc">+${V.gain||0} points · ${rank(pts()).l}</p><div class="list">`);
@@ -436,7 +436,7 @@ return{i:pid(),d:Date.now(),u:String(S.pseudo||(typeof S.user==='string'?S.user:
 const num=x=>Math.max(0,+x||0);
 const clean=o=>({i:String(o.i||'').replace(/\W/g,'').slice(0,8),d:num(o.d),u:String(o.u||'Ami').slice(0,20),p:o.r===3?num(o.p):0,r:o.r===3?3:0,x:Object.fromEntries(Object.entries(o.x||{}).slice(0,80).map(([n,a])=>[String(n).slice(0,50),[num(a?.[0]),num(a?.[1])]])),wv:num(o.wv),ws:num(o.ws),v:num(o.v),k:num(o.k),l:Object.fromEntries(Object.entries(o.l||{}).slice(0,80).map(([n,v])=>[String(n).slice(0,50),num(v)]))});
 const arr=a=>Array.isArray(a)?a:[],key=f=>f.i||f.u;
-const friends=()=>{const m=new Map(),hid=arr(S.hid);[...arr(S.man),...arr(S.friends)].map(clean).forEach(f=>{if(hid.includes(key(f))||f.i&&f.i===S.pid)return;const o=m.get(key(f));if(!o||o.d<=f.d)m.set(key(f),f)});
+const friends=()=>{const m=new Map(),hid=arr(S.hid);arr(S.friends).map(clean).forEach(f=>{if(hid.includes(key(f))||f.i&&f.i===S.pid)return;const o=m.get(key(f));if(!o||o.d<=f.d)m.set(key(f),f)});
 const L=[...m.values()],seen=new Set([myStats().u]);const mn=myStats().u.toLowerCase();return L.filter(f=>f.i||!L.some(x=>x.i&&x.u===f.u)).filter(f=>{if(f.p||f.v||f.wv)return true;const n=f.u.toLowerCase();return n!==mn&&!L.some(o=>o!==f&&o.u.toLowerCase()===n&&o.d>f.d)}).sort((a,b)=>key(a)<key(b)?-1:1).map(f=>{if(seen.has(f.u))f.u=f.u.slice(0,15)+' #'+key(f).slice(0,3);seen.add(f.u);return f})};
 const fcode=()=>'FORGE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(myStats()))));
 A.send=()=>{const t='Défie-moi sur FORGE 💪 '+fcode();if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard?.writeText(t);toast('Code copié')}};
@@ -497,8 +497,8 @@ const DB={url:'https://dnanqsrmohwvggklvaak.supabase.co',key:'sb_publishable_lhN
 const dbOk=c=>!!c&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)&&/^sb_publishable_[\w-]+$/.test(c.key)&&/^[\w-]{8,40}$/.test(c.grp);
 const rpc=async(c,fn,body)=>{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
 async function dbSync(quiet){const c=DB;if(!S.user)return;try{if(AU){const hs=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+AU.id)))].map(b=>b.toString(16).padStart(2,'0')).join('');const i=(await hs('pid')).slice(0,8).toUpperCase(),k=(await hs('sec')).slice(0,32);if(S.pid!==i||S.dbSecret!==k){S.pid=i;S.dbSecret=k;save()}}
-const me=myStats();if(AU)await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
-const B=(await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i),ids=new Set(B.map(f=>f.i));S.friends=arr(S.friends).filter(x=>!ids.has(x.i)).concat(B);
+const me=myStats();if(AU)await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:{...me,m:1}});
+const B=(await rpc(c,'forge_board',{p_grp:c.grp})).filter(f=>f&&f.m).map(clean).filter(f=>f.i&&f.i!==me.i),ids=new Set(B.map(f=>f.i));S.friends=B;
 S.dbAt=Date.now();save();if(V.view==='potes')render();if(!quiet)toast('Classement synchronisé')}catch(e){if(!quiet)toast('Connexion impossible ('+e.message+')')}}
 A.dbsync=()=>dbSync();
 const dbCard=()=>`<div class="card" style="margin-bottom:12px"><h3>${S.dbAt?'🟢':'⚪'} Classement en ligne</h3><p class="mut">${S.dbAt?'Synchronisé à '+new Date(S.dbAt).toLocaleTimeString('fr-FR'):'Pas encore synchronisé'}</p><button class="btn sm" data-a="dbsync">Synchroniser</button></div>`;
@@ -1035,6 +1035,73 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes fd{from{opacity:0}}@keyframes pop{from{transform:scale(0) rotate(-25deg);opacity:0}}@keyframes gr{from{width:0}}@keyframes fall{to{transform:translateY(105vh) rotate(600deg)}}@keyframes rp{to{transform:scale(5);opacity:0}}@keyframes fl{to{transform:translate(-50%,-120px);opacity:0}}@keyframes dr{from{stroke-dashoffset:1}}
 @media(prefers-reduced-motion:reduce){.ov,.ov *,.dr{animation:none!important}.cf,.rp{display:none}}</style>`);
 render();after();
+})();
+</script>
+<style>#fc,[data-a=addf],[data-a=send]{display:none!important}</style>
+<script>
+(()=>{
+const q=s=>document.querySelector(s),J=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+if(!S.v2){S.v2=1;S.friends=[];save()}
+let W={m:[],t:45,l:[]};
+const ov=h=>{let o=q('.ov');if(!o){o=document.body.appendChild(document.createElement('div'));o.className='ov wz'}o.innerHTML=`<div>${h}<button class="btn ghost" data-a="x" style="margin-top:8px">Fermer</button></div>`};
+A.x=()=>q('.ov')?.remove();
+const b=(a,t,v='',c='ghost')=>`<button class="btn ${c}" data-a="${a}" data-v="${v}">${t}</button>`;
+const by=m=>ALL().filter(e=>e[1]===m&&!/poignet \(|Pince/.test(e[0]));
+const mix=a=>[...a].sort(()=>Math.random()-.5);
+const gen=(m,t)=>{const n=Math.max(m.length,Math.round(t/12)),p=m.map(x=>mix(by(x))),l=[];for(let i=0;l.length<n&&i<20;i++)for(const a of p)if(a[i]&&l.length<n)l.push(a[i][0]);W={m,t,l}};
+const s1=()=>ov(`<h3>Qu’est-ce que tu veux travailler ?</h3><div class="gr">${[...new Set(ALL().map(e=>e[1]))].map(m=>b('wm',m,m,W.m.includes(m)?'':'ghost')).join('')}</div>${b('w2','Continuer','','')}`);
+const s2=()=>ov(`<h3>Tu t’entraînes quels jours ?</h3><div class="gr">${J.map((j,i)=>b('wd',j,i,(S.days||[]).includes(i)?'':'ghost')).join('')}</div>${b('w3','Continuer','','')}`);
+const s3=()=>{ov(`<h3>Tu as combien de temps ?</h3><p class="big"><b id="wt">${W.t}</b> min</p><input type="range" id="wr" min="15" max="90" step="5" value="${W.t}" aria-label="Minutes">${b('w4','Créer ma séance','','')}`)};
+const list=()=>ov(`<h3>${W.m.join(' & ')}</h3><p>${W.t} min · ${W.l.length} exercices · ${W.l.length*3} séries</p>${W.l.map((n,i)=>`<div class="li">${exoDraw(n)}<span>${esc(n)}<small>3 × 10 · ${last(n)?.kg||0} kg</small></span>${b('wrep','↻',i)}</div>`).join('')}<div class="gr">${b('wmix','Mélanger')}${b('wgo','Démarrer la séance','','')}</div>`);
+A.wiz=()=>{W={m:[],t:45,l:[]};s1()};
+A.wm=d=>{W.m=W.m.includes(d.v)?W.m.filter(x=>x!==d.v):[...W.m,d.v];s1()};
+A.w2=()=>W.m.length?s2():toast('Choisis au moins un muscle');
+A.wd=d=>{const i=+d.v;S.days=(S.days||[]).includes(i)?S.days.filter(x=>x!==i):[...(S.days||[]),i].sort();save();s2()};
+A.w3=s3;
+A.w4=()=>{ov('<h3>Ta séance prend forme</h3><p class="big" id="pc">0%</p><div class="pg"><i style="width:100%"></i></div>');let p=0;const id=setInterval(()=>{p+=5;const e=q('#pc');if(!e)return clearInterval(id);e.textContent=p+'%';if(p>=100){clearInterval(id);gen(W.m,W.t);list()}},60)};
+A.wmix=()=>{gen(W.m,W.t);list()};
+A.wrep=d=>{const o=W.l[d.v],m=ALL().find(e=>e[0]===o)[1],c=mix(by(m)).find(e=>!W.l.includes(e[0]));if(c){W.l[d.v]=c[0];list()}else toast('Pas d’autre exercice')};
+const start=(exs,name)=>{if(S.cur)return toast('Termine d’abord ta séance en cours');A.x();S.cur={start:Date.now(),name,exs};V.view='train';save();render();scrollTo(0,0)};
+const mk=n=>({n,note:'',rest:90,rr:'8-12',sets:[1,2,3].map(()=>({kg:last(n)?.kg||0,reps:10,ok:false}))});
+A.wgo=()=>start(W.l.map(mk),W.m.join(' & '));
+const quick=(m,t)=>{gen(m,t);list()};
+A.again1=()=>{const w=[...S.w].reverse().find(w=>!w.quick);w?start(w.exs.map(e=>({n:e.n,note:'',rest:e.rest||90,rr:e.rr,sets:e.sets.map(s=>({kg:s.kg,reps:s.reps,wu:s.wu,ok:false}))})),w.name):toast('Aucune séance enregistrée')};
+A.q=d=>{const P={x:[['Pectoraux','Dos','Quadriceps'],15],f:[['Pectoraux','Dos','Quadriceps','Épaules','Abdominaux'],60],push:[['Pectoraux','Épaules','Triceps'],60],pull:[['Dos','Biceps','Avant-bras'],60],legs:[['Quadriceps','Ischio-jambiers','Fessiers','Mollets'],60]};
+if(d.v==='weak'){const c={};[...new Set(ALL().map(e=>e[1]))].forEach(m=>c[m]=0);S.w.forEach(w=>w.exs.forEach(e=>{const x=ALL().find(a=>a[0]===e.n);if(x)c[x[1]]+=e.sets.length}));quick(Object.keys(c).sort((a,b)=>c[a]-c[b]).slice(0,2),45)}else quick(...P[d.v])};
+A.calc=()=>ov(`<h3>Calculateur</h3><input id="ck" type="number" inputmode="decimal" placeholder="Charge en kg"><input id="cr" type="number" inputmode="numeric" placeholder="Répétitions"><p id="co"></p>`);
+let sw=0,si;A.chr=()=>{ov(`<h3>Chrono libre</h3><p class="big" id="ch">0 s</p>`);clearInterval(si);sw=Date.now();si=setInterval(()=>{const e=q('#ch');e?e.textContent=Math.floor((Date.now()-sw)/1000)+' s':clearInterval(si)},250)};
+A.water=()=>{const d=new Date().toDateString();S.water=S.water?.d===d?{d,n:S.water.n+1}:{d,n:1};save();render()};
+A.copy=()=>{const w=S.w[S.w.length-1];if(!w)return toast('Aucune séance');navigator.clipboard?.writeText(w.exs.map(e=>e.n+' : '+e.sets.map(s=>s.kg+'×'+s.reps).join(', ')).join('\n')).then(()=>toast('Résumé copié')).catch(()=>toast('Copie impossible'))};
+A.bak=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,dbSecret:undefined})],{type:'application/json'}));a.download='forge-sauvegarde.json';a.click()};
+const look=()=>{const r=document.documentElement;S.col?r.style.setProperty('--acc',S.col):r.style.removeProperty('--acc');r.classList.toggle('noimg',!!S.noimg);r.classList.toggle('noanim',!!S.noanim)};
+A.col=()=>{const c=['','#a3e635','#5ee0d0','#6fa8ff','#f2c14e','#ff7a90'];S.col=c[(c.indexOf(S.col||'')+1)%c.length];save();look()};
+A.tog=d=>{S[d.v]=!S[d.v];save();look()};
+A.r=d=>{V.rest=Date.now()+d.v*1000;render()};
+A.same=()=>{S.cur.exs.forEach(e=>{const f=e.sets.find(s=>!s.wu);e.sets.forEach(s=>{if(f&&!s.ok&&!s.wu)s.kg=f.kg})});save();render();toast('Charges recopiées')};
+function add(){if(!S.user)return;look();const bar=q('#root .bar');
+if(V.view==='train'&&S.cur&&bar&&!q('#qs'))bar.insertAdjacentHTML('afterend',`<div id="qs" class="gr">${[60,90,120].map(s=>b('r','⏱ '+s+' s',s)).join('')}${b('same','Même charge partout')}</div>`);
+if(!['dash','train'].includes(V.view)||S.cur||q('#kit'))return;const h=q('#root .card')?.parentNode;if(!h)return;
+const d=(new Date().getDay()+6)%7,days=S.days||[],nx=days.find(x=>x>d)??days[0],mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-d);
+const wk=new Set(S.w.filter(w=>new Date(w.d)>=mon).map(w=>new Date(w.d).toDateString())).size,all=S.w.reduce((a,w)=>a+vol(w),0),has=new Set(S.w.map(w=>new Date(w.d).toDateString()));
+let st=0;const t=new Date();if(!has.has(t.toDateString()))t.setDate(t.getDate()-1);while(has.has(t.toDateString())){st++;t.setDate(t.getDate()-1)}
+const card=document.createElement('div');card.id='kit';card.className='card';card.innerHTML=`${b('wiz','✨ Créer ma séance','','')}
+<p>${days.includes(d)?'<b class="acc">C’est ton jour d’entraînement</b>':days.length?'Prochaine séance : '+J[nx]:'Choisis tes jours dans « Créer ma séance »'}</p>
+<p>Semaine : ${wk} / ${days.length||3} séances</p><div class="pg"><i style="width:${Math.min(100,wk/(days.length||3)*100)}%;background:var(--acc)"></i></div>
+<p class="mut">${st} jour(s) d’affilée · ${fmt(all)} kg soulevés à vie, soit ${(all/1200).toFixed(1)} voiture(s)</p>
+<details><summary>Séances en une touche</summary><div class="gr">${b('again1','Refaire la dernière')}${[['x','Express 15 min'],['f','Full body'],['push','Push'],['pull','Pull'],['legs','Jambes'],['weak','Muscles délaissés']].map(([v,t])=>b('q',t,v)).join('')}</div></details>
+<details><summary>Boîte à outils</summary><div class="gr">${b('water','💧 Verres d’eau : '+(S.water?.d===new Date().toDateString()?S.water.n:0))}${b('calc','Calculateur')}${b('chr','Chrono libre')}${b('copy','Copier ma séance')}${b('bak','Sauvegarder')}${b('col','Changer la couleur')}${b('tog','Images oui/non','noimg')}${b('tog','Animations oui/non','noanim')}</div></details>`;h.insertBefore(card,h.querySelector('.card'))}
+addEventListener('input',e=>{const i=e.target.id;if(i==='wr'){W.t=+e.target.value;q('#wt').textContent=W.t}if(i==='ck'||i==='cr'){const k=+q('#ck').value,r=+q('#cr').value;let s=(k-20)/2,p=[];for(const x of[20,15,10,5,2.5,1.25])while(s>=x){p.push(x);s-=x}q('#co').innerHTML=`1RM estimé : <b>${Math.round(k*(1+r/30))} kg</b><br>${(k*2.2046).toFixed(1)} lb<br>Par côté (barre 20 kg) : ${p.join(' + ')||'rien'}`}});
+document.addEventListener('click',e=>{const t=e.target.closest('.wz [data-a]');if(t&&!t.closest('#root')){e.stopImmediatePropagation();A[t.dataset.a]?.(t.dataset)}},true);
+new MutationObserver(add).observe(q('#root'),{childList:true});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.burger{display:none!important}.hd{padding-left:14px!important}#tabs button.on{transform:none!important}#up{right:auto!important;left:16px}
+.bar{position:static!important;flex-wrap:wrap;gap:10px!important;padding:14px!important;border:1px solid var(--bd);border-radius:18px;background:var(--card)!important}
+.bar h2{flex:1}.bar>.mut:not(#rs){width:100%}#rs:not(:empty){width:100%;order:1;font-size:22px;text-align:center}#rb:not([style*=none]){display:flex!important;width:100%;gap:6px;order:2}#rb .btn{flex:1;padding-inline:4px}.bar>[data-a=undo]{order:3;flex:1;margin:0!important}.bar>[data-a=finish]{order:3;flex:1}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#kit{margin-bottom:12px;text-align:center}#kit>.btn{width:100%}#kit summary{padding:10px;cursor:pointer}
+.wz{background:var(--bg);color:var(--tx)}.wz h3{font-size:24px}.wz>div>.btn,.wz>div>input{width:100%;margin-top:8px}.big{font-size:64px;font-weight:800}
+.li{display:flex;align-items:center;gap:10px;text-align:left;margin:8px 0}.li .exo-img{width:64px;margin:0}.li span{flex:1}.li small{display:block;color:var(--mut)}
+.noimg .exo-img{display:none}.noanim *{animation:none!important;transition:none!important}</style>`);
+render();add();
 })();
 </script>
 </body>
