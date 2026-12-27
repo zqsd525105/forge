@@ -162,6 +162,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)!important}#toast,#
 .tap{width:150px;height:150px;border-radius:50%;border:5px solid var(--acc);background:none;color:inherit;font-size:48px;font-weight:800;display:block;margin:10px auto}
 .br{width:130px;height:130px;margin:28px auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#a3e63555,transparent 70%);border:2px solid var(--acc)}.br.go4{animation:br4 16s ease-in-out infinite}@keyframes br4{0%,100%{transform:scale(.8)}25%,50%{transform:scale(1.25)}75%{transform:scale(.8)}}
 .bg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bg3 div{aspect-ratio:1;display:grid;place-items:center;text-align:center;font-size:13px;border-radius:14px;border:1px solid var(--bd);animation:pop .5s both;animation-delay:calc(var(--i)*60ms)}.bg3 .ok{background:var(--acc);color:#000;font-weight:800}.bigtxt main{zoom:1.14}
+.brs{display:flex;gap:6px;align-items:flex-end;margin-top:10px}.brs>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}.brs b{width:100%;border-radius:6px;background:var(--acc);animation:grow .7s both}#sync{transition:opacity .4s}.seg button{font-size:13px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -436,7 +437,7 @@ const num=x=>Math.max(0,+x||0);
 const clean=o=>({i:String(o.i||'').replace(/\W/g,'').slice(0,8),d:num(o.d),u:String(o.u||'Ami').slice(0,20),p:o.r===3?num(o.p):0,r:o.r===3?3:0,x:Object.fromEntries(Object.entries(o.x||{}).slice(0,80).map(([n,a])=>[String(n).slice(0,50),[num(a?.[0]),num(a?.[1])]])),wv:num(o.wv),ws:num(o.ws),v:num(o.v),k:num(o.k),l:Object.fromEntries(Object.entries(o.l||{}).slice(0,80).map(([n,v])=>[String(n).slice(0,50),num(v)]))});
 const arr=a=>Array.isArray(a)?a:[],key=f=>f.i||f.u;
 const friends=()=>{const m=new Map(),hid=arr(S.hid);[...arr(S.man),...arr(S.friends)].map(clean).forEach(f=>{if(hid.includes(key(f))||f.i&&f.i===S.pid)return;const o=m.get(key(f));if(!o||o.d<=f.d)m.set(key(f),f)});
-const L=[...m.values()],seen=new Set([myStats().u]);return L.filter(f=>f.i||!L.some(x=>x.i&&x.u===f.u)).sort((a,b)=>key(a)<key(b)?-1:1).map(f=>{if(seen.has(f.u))f.u=f.u.slice(0,15)+' #'+key(f).slice(0,3);seen.add(f.u);return f})};
+const L=[...m.values()],seen=new Set([myStats().u]);const mn=myStats().u.toLowerCase();return L.filter(f=>f.i||!L.some(x=>x.i&&x.u===f.u)).filter(f=>{if(f.p||f.v||f.wv)return true;const n=f.u.toLowerCase();return n!==mn&&!L.some(o=>o!==f&&o.u.toLowerCase()===n&&o.d>f.d)}).sort((a,b)=>key(a)<key(b)?-1:1).map(f=>{if(seen.has(f.u))f.u=f.u.slice(0,15)+' #'+key(f).slice(0,3);seen.add(f.u);return f})};
 const fcode=()=>'FORGE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(myStats()))));
 A.send=()=>{const t='Défie-moi sur FORGE 💪 '+fcode();if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard?.writeText(t);toast('Code copié')}};
 const pid=()=>S.pid||(S.pid=Math.random().toString(36).slice(2,8).toUpperCase(),save(),S.pid);
@@ -495,8 +496,8 @@ const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16
 const DB={url:'https://dnanqsrmohwvggklvaak.supabase.co',key:'sb_publishable_lhNMPhiDn7fRWprjHpspOg_Tp6WHPaO',grp:'forge-9d3a7c51e2b8'};
 const dbOk=c=>!!c&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url)&&/^sb_publishable_[\w-]+$/.test(c.key)&&/^[\w-]{8,40}$/.test(c.grp);
 const rpc=async(c,fn,body)=>{const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);const t=await r.text();return t?JSON.parse(t):null};
-async function dbSync(quiet){const c=DB;if(!S.user)return;try{const me=myStats();if(!S.dbSecret){S.dbSecret=hex(16);save()}
-await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
+async function dbSync(quiet){const c=DB;if(!S.user)return;try{if(AU){const hs=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+AU.id)))].map(b=>b.toString(16).padStart(2,'0')).join('');const i=(await hs('pid')).slice(0,8).toUpperCase(),k=(await hs('sec')).slice(0,32);if(S.pid!==i||S.dbSecret!==k){S.pid=i;S.dbSecret=k;save()}}
+const me=myStats();if(AU)await rpc(c,'forge_push',{p_grp:c.grp,p_pid:me.i,p_secret:S.dbSecret,p_data:me});
 const B=(await rpc(c,'forge_board',{p_grp:c.grp})).map(clean).filter(f=>f.i&&f.i!==me.i),ids=new Set(B.map(f=>f.i));S.friends=arr(S.friends).filter(x=>!ids.has(x.i)).concat(B);
 S.dbAt=Date.now();save();if(V.view==='potes')render();if(!quiet)toast('Classement synchronisé')}catch(e){if(!quiet)toast('Connexion impossible ('+e.message+')')}}
 A.dbsync=()=>dbSync();
@@ -558,7 +559,7 @@ let seen;const r0=render;render=()=>{r0();theme();status();if(seen!==V.view){see
 const m0=me;me=()=>`<div class="card" style="margin-bottom:12px"><h3>Apparence et sauvegardes</h3><p><label class="mut">Thème<select id="th">${[['dark','Sombre'],['light','Clair'],['auto','Automatique']].map(([v,l])=>`<option value="${v}"${(S.theme||'dark')===v?' selected':''}>${l}</option>`).join('')}</select></label></p><button class="btn sm" id="hist">Voir les versions enregistrées</button><div id="vers"></div></div>`+m0();
 document.addEventListener('change',e=>{if(e.target.id==='th'){S.theme=e.target.value;save();theme();cloud(false)}});
 document.addEventListener('click',async e=>{if(e.target.id!=='hist')return;const box=$('#vers');box.innerHTML='<div class="sk"></div>'.repeat(3);
-try{const rows=await api('/rest/v1/forge_history?select=id,saved_at,data&order=saved_at.desc&limit=20',{},(await token()).tok);box.textContent=rows.length?'':'Aucune version pour le moment.';
+try{const rows=await api('/rest/v1/forge_history?select=id,saved_at,data&order=saved_at.desc&limit=20',{},await token());box.textContent=rows.length?'':'Aucune version pour le moment.';
 rows.forEach(v=>{const b=box.appendChild(document.createElement('button'));b.className='btn ghost sm';b.style.margin='8px 8px 0 0';b.textContent=new Date(v.saved_at).toLocaleString('fr-FR')+' ('+(v.data.w||[]).length+' séances)';
 b.onclick=()=>{if(!confirm('Remplacer les données actuelles par cette version ?'))return;backup();S=Object.assign(blank(),load(JSON.stringify(v.data)),{uid:AU.id,user:S.user});save();render();cloud(false);toast('Version restaurée')}})}
 catch(x){box.textContent='Historique indisponible. Exécutez la migration SQL puis réessayez.'}});
@@ -818,6 +819,40 @@ let was=0,beat=0;setInterval(()=>{const n=Date.now();if(V.met&&n-beat>=990){beat
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='zpc')$('#zpo').textContent=pct(+t.value);if(t.id==='zhq')$('#zho').innerHTML=t.value?hist(t.value):''});
 const rz=render;render=()=>{rz();document.documentElement.classList.toggle('bigtxt',!!S.big)};
 const dz=dash;dash=()=>dz()+'<button class="btn go" style="width:100%;margin-top:12px" data-a="go" data-v="lab">✨ Ouvrir le Labo</button>';
+render();
+}
+{
+const c=(t,h)=>`<div class="card lc"><h3>${t}</h3>${h}</div>`,m=t=>`<p class="mut">${t}</p>`,B=(a,t,x='')=>`<button class="chip" data-a="${a}" ${x}>${t}</button>`,big=t=>`<b class="big">${t}</b>`,bar=p=>`<div class="mt"><div class="fill" style="height:100%;background:var(--acc);width:${Math.min(100,p)}%"></div></div>`;
+const ok=e=>e.sets.filter(s=>s.ok&&!s.wu),age=d=>Math.floor((Date.now()-new Date(d))/864e5),mus=n=>ALL().find(a=>a[0]===n)?.[1];
+const bars=(L,A)=>{const x=Math.max(1,...A);return `<div class="brs">${A.map((v,i)=>`<div><small>${v}</small><b style="height:${v/x*70+2}px"></b><span>${L[i]}</span></div>`).join('')}</div>`};
+const share=t=>{if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard?.writeText(t).then(()=>toast('Copié'),()=>toast('Copie impossible'))}};
+const page=()=>{const now=new Date(),y=now.getFullYear(),Y=S.w.filter(w=>new Date(w.d).getFullYear()===y),f={},mm={},R={};Y.forEach(w=>w.exs.forEach(e=>f[e.n]=(f[e.n]||0)+ok(e).length));
+S.w.forEach(w=>w.exs.forEach(e=>ok(e).forEach(s=>{if(s.kg>(R[e.n]||0))R[e.n]=s.kg;if(age(w.d)<30){const k=mus(e.n)||'Autre';mm[k]=(mm[k]||0)+s.kg*s.reps}})));
+const fav=Object.entries(f).sort((a,b)=>b[1]-a[1])[0],lw=S.w.at(-1),g=S.mgoal||12,mo=Y.filter(w=>new Date(w.d).getMonth()===now.getMonth()).length;
+return c('1 · Ton année '+y,big(Y.length+' séance(s)')+m((Y.reduce((a,w)=>a+vol(w),0)/1000).toFixed(1)+' t soulevées'+(fav?' · favori : '+esc(fav[0]):'')))
++c('2 · Résolutions '+(y+1),(S.reso||[]).map((r,i)=>`<p>${B('yrt',r.ok?'✓':'○',`data-i="${i}"`)} ${esc(r.t)} ${B('yrx','×',`data-i="${i}"`)}</p>`).join('')+'<input id="yr" maxlength="80" placeholder="Ex. 3 séances par semaine">'+B('yres','Ajouter'))
++c('3 · Mes séances dans le calendrier iPhone',m('Utilise tes jours de salle choisis sur l’accueil.')+'<input id="yh" type="time" value="18:00">'+B('yics','📅 Créer le fichier calendrier'))
++c('4 · Depuis ta dernière séance',big(lw?age(lw.d)+' jour(s)':'—'))
++c('5 · Ancienneté',big(S.w[0]?age(S.w[0].d)+1+' jour(s)':'—')+m('depuis ta première séance enregistrée'))
++c('6 · Objectif du mois',big(mo+' / '+g+' séances')+bar(mo/g*100)+B('ymg','−','data-n="-1"')+B('ymg','+','data-n="1"'))
++c('7 · Tes jours d’entraînement',bars(['L','M','M','J','V','S','D'],[0,1,2,3,4,5,6].map(i=>S.w.filter(w=>(new Date(w.d).getDay()+6)%7===i).length)))
++c('8 · Séries sur 8 semaines',bars(['-7','-6','-5','-4','-3','-2','-1','0'],[7,6,5,4,3,2,1,0].map(i=>S.w.filter(w=>Math.floor(age(w.d)/7)===i).reduce((a,w)=>a+w.exs.reduce((b,e)=>b+ok(e).length,0),0))))
++c('9 · Kg par muscle (30 jours)',Object.entries(mm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p>${k} : <b>${Math.round(v)} kg</b></p>`).join('')||m('Pas encore de données.'))
++c('10 · Prochains paliers',Object.entries(R).filter(x=>x[1]>0).slice(0,5).map(([n,k])=>`<p>${esc(n)} : ${Math.floor(k/10)*10+10} kg (encore ${Math.round((Math.floor(k/10)*10+10-k)*10)/10})</p>`).join('')+m('Petit à petit, avec une technique propre.'))
++c('11 · Partager un programme',S.progs.length?`<select id="yp">${S.progs.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('')}</select>${B('yprog','Partager')}`:m('Aucun programme.'))
++c('12 · Bilan de la semaine',B('yweek','📤 Partager'))};
+const L0=window.LAB;window.LAB=()=>{const on=V.seg==='Neuf';let h=L0();if(on)h=h.slice(0,h.indexOf('</div>',h.indexOf('class="seg"'))+6).replace('class="on"','class=""')+page();return h.replace('<div class="seg">',`<div class="seg"><button class="${on?'on':''}" data-a="zseg" data-k="Neuf">Neuf</button>`)};
+const up=()=>{save();render()};
+Object.assign(A,{yres:()=>{const t=$('#yr').value.trim();if(t){(S.reso=S.reso||[]).push({t,ok:0});up()}},yrt:d=>{const r=S.reso[+d.i];r.ok=!r.ok;up()},yrx:d=>{S.reso.splice(+d.i,1);up()},ymg:d=>{S.mgoal=Math.max(1,(S.mgoal||12)+ +d.n);up()},
+yics:()=>{const p=S.plan||[];if(!p.length)return toast('Choisis d’abord tes jours sur l’accueil');const d=new Date();d.setDate(d.getDate()+1);while(!p.includes((d.getDay()+6)%7))d.setDate(d.getDate()+1);const z=n=>String(n).padStart(2,'0'),h=($('#yh').value||'18:00').replace(':','');
+const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FORGE//FR','BEGIN:VEVENT','UID:forge-salle@forge','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'T'+h+'00','DURATION:PT1H','RRULE:FREQ=WEEKLY;BYDAY='+p.map(i=>['MO','TU','WE','TH','FR','SA','SU'][i]).join(','),'SUMMARY:Séance FORGE 💪','END:VEVENT','END:VCALENDAR'].join('\r\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='forge.ics';a.click()},
+yprog:()=>{const p=S.progs[+$('#yp').value];share(p.n+'\n'+p.days.map(d=>'\n'+d.n+'\n'+d.ex.map(e=>'- '+e.n+' '+e.s+'×'+e.r).join('\n')).join('\n'))},
+yweek:()=>{const W=S.w.filter(w=>age(w.d)<7);share(`Ma semaine FORGE 💪 : ${W.length} séance(s), ${W.reduce((a,w)=>a+w.exs.reduce((b,e)=>b+ok(e).length,0),0)} séries, ${Math.round(W.reduce((a,w)=>a+vol(w),0))} kg`)}});
+const pv=potesv;potesv=()=>{const me=myStats(),all=[me,...friends()].sort((a,b)=>b.p-a.p),i=all.indexOf(me),a=all[i-1],tot=all.reduce((s,f)=>s+(f.k===me.k?f.wv:0),0);
+return pv().replace('</h2>',()=>'</h2>'+c('13 · Ton prochain adversaire',a?`<p>Encore <b class="acc">${a.p-me.p+1} pts</b> pour dépasser ${esc(a.u)}</p>`:'<p>Tu es en tête 🥇</p>')+c('14 · Objectif du groupe : 20 000 kg cette semaine',big(tot+' kg')+bar(tot/200)))};
+const tv=train;train=()=>{const x=S.cur;if(!x)return tv();const s=x.exs.reduce((t,e)=>t+e.sets.filter(s=>!s.ok).length*((+e.rest||90)+40),0);return (s?`<div class="card lc">15 · Fin estimée vers <b class="acc">${new Date(Date.now()+s*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b></div>`:'')+tv()};
+const sp=$('#sync');if(sp){let lt;const h=()=>{if(sp.textContent===lt)return;lt=sp.textContent;clearTimeout(sp.t);sp.style.opacity=1;if(lt.includes('Enregistré'))sp.t=setTimeout(()=>sp.style.opacity=0,2500)};new MutationObserver(h).observe(sp,{childList:true,characterData:true,subtree:true});h()}
 render();
 }
 </script>
